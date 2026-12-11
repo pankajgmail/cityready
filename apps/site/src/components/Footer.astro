@@ -1,0 +1,42 @@
+---
+import { app, sf, EMAIL } from "../lib/config";
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="" loading="lazy" /><span>City<b>Ready</b></span></a>
+        <p style="margin-top:14px">{app.tagline} Free for nonprofits in the US and Canada. No account needed.</p>
+      </div>
+      <nav aria-label="Product">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="/app/">Web app</a></li>
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#rules">SF rules at a glance</a></li>
+          <li><a href="/request/">Request your county</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Help">
+        <h2>Help</h2>
+        <ul>
+          <li><a href="/support/">Support &amp; FAQ</a></li>
+          <li><a href="/partners/">For partners</a></li>
+          <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Legal">
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="/privacy/">Privacy policy</a></li>
+          <li><a href="/terms/">Terms of use</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="legal">
+      <p style="margin:0"><strong>Disclaimer.</strong> {sf.disclaimer} CityReady is an unofficial guide: it is not legal, tax or accounting advice and is not endorsed by any government.</p>
+      <p style="margin:0">&copy; {year} CityReady. Free to use.</p>
+    </div>
+  </div>
+</footer>

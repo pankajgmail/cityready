@@ -1,0 +1,50 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import { EMAIL, sf } from "../lib/config";
+const updated = "December 11, 2026";
+---
+<Base title="Terms of use" description="CityReady is a free, unofficial guide. It is not legal, tax or accounting advice, and it comes with no warranty." path="/terms/">
+  <PageHero title="Terms of use" lead={`Last updated ${updated}. By using the CityReady website, web app or mobile apps you agree to these terms.`} />
+  <div class="wrap">
+    <article class="prose">
+      <div class="callout"><p><strong>In plain words.</strong> CityReady is a free guide to help you get organized. It is unofficial and is not professional advice. Check important decisions with your funder or a qualified professional.</p></div>
+
+      <h2>A free service</h2>
+      <p>CityReady is provided free of charge. We may change, limit (for example with daily usage limits on CityReady AI) or discontinue features at any time.</p>
+
+      <h2>Not legal, tax or accounting advice</h2>
+      <p>CityReady provides general information to help nonprofits understand publicly available funding-compliance policies. It is <strong>not legal, tax or accounting advice</strong>, it does not create a professional relationship, and it does not replace your auditor, CPA, attorney or your funder&rsquo;s own guidance. {sf.disclaimer}</p>
+
+      <h2>Unofficial; no government endorsement</h2>
+      <p>CityReady is an independent project. It is not operated, reviewed or endorsed by any city, county, state, province or other government body, and the policy names and links it shows belong to their respective owners. Your funder&rsquo;s written requirements always take precedence over anything shown here.</p>
+
+      <h2>AI-generated content</h2>
+      <p>CityReady AI can make mistakes. Answers, document reviews and drafts are starting points. Review them, verify them against the cited source, and edit them before relying on or sending them. You are responsible for anything you submit to a funder or regulator.</p>
+
+      <h2>No warranty</h2>
+      <p>CityReady is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;, without warranties of any kind, express or implied, including accuracy, completeness, fitness for a particular purpose and non-infringement. Rules and deadlines may change or be misreported, and we do not guarantee that using CityReady will result in compliance, a particular monitoring outcome or continued funding.</p>
+
+      <h2>Limitation of liability</h2>
+      <p>To the fullest extent permitted by law, CityReady and the people who build and run it are not liable for any indirect, incidental, special or consequential damages, or for lost funding, penalties or findings, arising from your use of the service. Nothing in these terms limits liability that cannot be limited by law.</p>
+
+      <h2>Acceptable use</h2>
+      <p>Please use CityReady in good faith. Do not:</p>
+      <ul>
+        <li>attempt to disrupt, overload or bypass usage limits of the service, or probe it for vulnerabilities without permission;</li>
+        <li>use automated tools to send large volumes of requests;</li>
+        <li>submit unlawful, harmful or abusive content, or other people&rsquo;s sensitive personal information, to CityReady AI;</li>
+        <li>present CityReady as an official government service or misrepresent your relationship with us.</li>
+      </ul>
+
+      <h2>Open sources and trademarks</h2>
+      <p>Names, logos and documents of governments and other organizations that appear in CityReady belong to their owners. The CityReady name and logo belong to CityReady.</p>
+
+      <h2>Changes</h2>
+      <p>We may update these terms. The date above shows the latest version, and continued use after a change means you accept it.</p>
+
+      <h2>Contact</h2>
+      <p>Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. See also our <a href="/privacy/">privacy policy</a>.</p>
+    </article>
+  </div>
+</Base>

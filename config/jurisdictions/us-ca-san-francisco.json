@@ -1,0 +1,268 @@
+{
+  "id": "us-ca-san-francisco",
+  "version": "2026.12.1",
+  "status": "live",
+  "name": "San Francisco",
+  "fullName": "City and County of San Francisco",
+  "region": "California",
+  "country": "US",
+  "funderLabel": "City",
+  "policyAsOf": "Dec 2024 policies · FY 2026-27 Monitoring Form",
+  "agency": {
+    "name": "SF Controller's Nonprofit Monitoring team",
+    "email": "nonprofit.monitoring@sfgov.org",
+    "url": "https://www.sf.gov/controllers-office-programs-policies-and-information-nonprofit-contracting"
+  },
+  "audit": {
+    "title": "Do I need an audit?",
+    "subtitle": "Tap your answers. Your result updates instantly.",
+    "questions": [
+      { "id": "cityBand", "label": "City funding this year", "options": [
+        { "value": "lt100", "label": "Under $100K", "short": "Under $100K", "hint": "All City departments combined" },
+        { "value": "100to1m", "label": "$100K – $1M", "short": "$100K–$1M", "hint": "All City departments combined" },
+        { "value": "gte1m", "label": "$1M or more", "short": "$1M+", "hint": "All City departments combined" } ] },
+      { "id": "revBand", "label": "Total revenue this year", "options": [
+        { "value": "lt2m", "label": "Under $2M", "short": "Under $2M", "hint": "City, state, federal, donors…" },
+        { "value": "gte2m", "label": "$2M or more", "short": "$2M+", "hint": "City, state, federal, donors…" } ] },
+      { "id": "deptFunds", "label": "Is a City department paying for your audit?", "showIf": { "cityBand": "gte1m", "revBand": "lt2m" }, "optional": true, "options": [
+        { "value": "yes", "label": "Yes", "hint": "e.g. a capacity-building grant" },
+        { "value": "no", "label": "No / not sure", "hint": "We pay for it ourselves" } ] }
+    ],
+    "fiscalYearEndMonths": [6, 12, 9, 3],
+    "defaultFiscalYearEndMonth": 6,
+    "outcomes": [
+      { "when": { "revBand": "gte2m" }, "level": "required", "kind": "Audit", "status": "Audit required",
+        "text": "Revenue of $2M or more requires a CPA audit under California law (Gov. Code §12586.1).",
+        "textIfAes": " Post it with your Annual Economic Statement.", "textIfNoAes": " A City department may ask to see it." },
+      { "when": { "cityBand": "gte1m", "deptFunds": "yes" }, "level": "required", "kind": "Audit", "status": "Audit required",
+        "text": "A City department is paying for it, so the under-$2M exemption doesn't apply. Expect a letter from the department." },
+      { "when": { "cityBand": "gte1m" }, "level": "warning", "kind": "Financial statements", "status": "No audit, but unaudited statements are required",
+        "text": "You're exempt from a CPA audit. Prepare a Profit & Loss and a Balance Sheet and post them with your Annual Economic Statement." },
+      { "when": {}, "level": "ok", "kind": null, "status": "No audit required",
+        "text": "You're under the City ($1M) and State ($2M revenue) thresholds. A department may still ask for basic financials during monitoring." }
+    ],
+    "annualStatement": {
+      "requiredWhen": { "cityBand": ["100to1m", "gte1m"] },
+      "requiredTitle": "Annual Economic Statement: required",
+      "requiredText": "Post it on your own website and keep it online for 7 years.",
+      "notRequiredTitle": "Annual Economic Statement: not required",
+      "notRequiredText": "You get less than $100K from the City this year.",
+      "link": { "label": "How to post it", "url": "https://www.sf.gov/post-your-nonprofit-annual-economic-statement" }
+    },
+    "deadlines": [
+      { "id": "bestPractice", "monthsAfterFyEnd": 6, "levels": ["required", "warning"], "label": "Best practice: {kind} done", "calendarTitle": "Best practice: {Kind} complete" },
+      { "id": "due", "monthsAfterFyEnd": 9, "levels": ["required", "warning"], "key": true, "label": "{Kind} due to the City (9 months)", "calendarTitle": "{Kind} DUE to SF City (post with Annual Economic Statement)" },
+      { "id": "extensionRequest", "monthsAfterFyEnd": 9, "offsetDays": -30, "levels": ["required"], "label": "Last day to ask for an extension (attach the auditor's engagement letter)", "calendarTitle": "Last day to request audit extension from SF Controller" },
+      { "id": "extendedDue", "monthsAfterFyEnd": 12, "levels": ["required"], "label": "Latest date with an approved extension" }
+    ]
+  },
+  "health": {
+    "title": "Financial health check",
+    "subtitle": "The 5 numbers City monitors look at. Fill in what you know.",
+    "groups": [
+      { "label": "Balance sheet", "fields": [
+        { "id": "curAssets", "label": "Current assets", "hint": "Cash, receivables, inventory" },
+        { "id": "curLiab", "label": "Current liabilities", "hint": "Payables, accrued salaries, current debt" },
+        { "id": "cashInv", "label": "Cash + investments", "hint": "From your balance sheet" } ] },
+      { "label": "Expenses", "fields": [
+        { "id": "opEx", "label": "Annual operating expenses", "hint": "Statement of Functional Expenses" },
+        { "id": "badDebtDep", "label": "Bad debt + depreciation", "hint": "Leave blank if none" } ] },
+      { "label": "Two-year trend", "fields": [
+        { "id": "netAssets2y", "label": "Change in unrestricted net assets", "hint": "Last 2 years combined; use − for a loss", "allowNegative": true },
+        { "id": "cash2y", "label": "Change in cash", "hint": "Last 2 years combined; use − for a drop", "allowNegative": true } ] },
+      { "label": "Funding mix", "fields": [
+        { "id": "nonCity", "label": "Non-City revenue", "hint": "Foundations, donors, state, federal" },
+        { "id": "totalRev", "label": "Total revenue", "hint": "All sources" } ] }
+    ],
+    "tests": [
+      { "id": "workingCapital", "type": "ratio", "icon": "layers", "name": "Working capital ratio", "numerator": "curAssets", "denominator": "curLiab", "min": 1, "inclusive": false, "need": "above 1.0" },
+      { "id": "daysCash", "type": "daysCash", "icon": "droplet", "name": "Days of operating cash", "cash": "cashInv", "expenses": "opEx", "nonCash": "badDebtDep", "min": 30, "need": "30 days or more" },
+      { "id": "netAssets", "type": "nonNegative", "icon": "trending-up", "name": "Net assets change (2 yrs)", "field": "netAssets2y", "need": "positive, or an explained plan" },
+      { "id": "cashChange", "type": "nonNegative", "icon": "dollar-sign", "name": "Cash change (2 yrs)", "field": "cash2y", "need": "positive, or an explained plan" },
+      { "id": "nonCityShare", "type": "share", "icon": "pie-chart", "name": "Non-City funding share", "part": "nonCity", "total": "totalRev", "minPercent": 15, "need": "15% or more (or a fundraising plan)" }
+    ]
+  },
+  "checklist": {
+    "title": "Monitoring readiness",
+    "subtitle": "FY 2026-27 City fiscal monitoring form",
+    "sections": [
+      { "id": "payroll", "icon": "credit-card", "title": "Payroll", "items": [
+        "State DE 9 and federal 941 returns filed by the end of the month after each quarter",
+        "Proof that payroll taxes were actually paid",
+        "Staff paid from more than one source have time recorded by program/funding source (or a time study)",
+        "Timesheets signed by employee and supervisor (e-signatures OK with documented procedure)",
+        "Changes to timesheets are initialed/approved by employee and supervisor"
+      ], "docs": "DE 9, 941, payroll tax payment proof, timesheets or time studies, staffing allocation plan",
+        "tip": "Unpaid payroll taxes are a Tier 2/3 corrective-action trigger. Fix this first." },
+      { "id": "budget", "icon": "pie-chart", "title": "Agency-wide budget", "items": [
+        "Current (fiscal or calendar year) agency-wide budget",
+        "Shows income and expense by program",
+        "Shows allocation of shared and indirect costs by program",
+        "Shows fundraising separately from program expenses",
+        "Separates City, state, federal, foundation, donor and other revenue (not a roll-up)",
+        "At least 15% of funding from non-City sources, or documented fundraising efforts",
+        "Annual cash-flow projection, updated during the year (not straight-line)"
+      ], "docs": "Detailed agency-wide budget, cash-flow projections, allocation rules, list of non-City funders" },
+      { "id": "costalloc", "icon": "share-2", "title": "Cost allocation procedures", "items": [
+        "Written plan for allocating shared costs (narrative or budget footnotes)",
+        "Shared-cost allocation is consistent and reasonable (e.g. sq. ft. for rent, FTEs for salaries)",
+        "Written plan for allocating indirect costs",
+        "Indirect-cost allocation is consistent and reasonable",
+        "Actual allocations match the written procedures and budget",
+        "Costs invoiced across City contracts are allocated consistently and never double-billed"
+      ], "docs": "Written cost allocation plan & formulas, staffing allocation plan, sampled payroll/time records, general ledger" },
+      { "id": "audit", "icon": "file-text", "title": "Audited financial statements (if required)", "items": [
+        "Complete audit: opinion letter, balance sheet, activities, cash flows, functional expenses, footnotes, management letter",
+        "Unmodified (\"clean\") opinion",
+        "No material weaknesses in audit or management letter",
+        "No going-concern note",
+        "No current findings, significant deficiencies or questioned costs",
+        "Audit completed within 9 months of fiscal year-end",
+        "Unrestricted net assets positive over 2 years (or explained plan)",
+        "Change in cash positive over 2 years (or explained plan)",
+        "At least 30 days of operating cash"
+      ], "docs": "Audit package, management letter (or statement none was issued), prior-year audit",
+        "tip": "Use the Audit tab to check whether you need an audit and the Health tab to calculate the ratios." },
+      { "id": "reports", "icon": "bar-chart-2", "title": "Financial reports", "items": [
+        "Balance sheet current within last 3 months",
+        "Working capital ratio (current assets ÷ current liabilities) greater than 1",
+        "Bank reconciliation current within last 3 months",
+        "Profit & Loss statement current within last 3 months",
+        "P&L shows year-to-date income and expense by program, contract or funding source",
+        "Year-to-date net income positive, or a sound plan to be positive by year-end"
+      ], "docs": "Balance sheet, P&L, bank reconciliations, chart of accounts, general ledger, year-end forecast" },
+      { "id": "policies", "icon": "lock", "title": "Fiscal policies & procedures", "items": [
+        "Policies reviewed within 1 year of an Executive Director / fiscal manager change",
+        "Policies reviewed or updated within the past 2 years (version history)",
+        "Covers internal controls, financial reporting, AP, AR, payroll, conflict of interest, subcontract monitoring, reimbursement",
+        "Policies are actually followed, with segregation of duties (e.g. two signatures over a threshold, independent bank-statement review)"
+      ], "docs": "Fiscal policies manual with approval date, version history, evidence of approval workflow" },
+      { "id": "board", "icon": "users", "title": "Board oversight", "items": [
+        "Board approved current agency-wide budget within 3 months of fiscal-year start",
+        "Board (or finance committee) reviews financial reports at least quarterly",
+        "Board reviewed the most recent audit",
+        "Board reviewed the most recent IRS Form 990",
+        "Conflict-of-interest policy signed by employees, officers and board members involved in City contracts",
+        "City employees/commissioners on the board don't vote on their department's contracts",
+        "City employees/commissioners on the board signed the conflict-of-interest policy",
+        "Executive Director does not vote on their own compensation",
+        "Board conducts an annual Executive Director performance review",
+        "Board manual updated within the past 2 years"
+      ], "docs": "Approved minutes, board roster, signed COI policies, ED review documentation, board manual, or an attestation signed by ED and Board Chair" },
+      { "id": "subs", "icon": "link", "title": "Subcontracts & fiscal sponsorships (if applicable)", "items": [
+        "Written procedures for entering into and managing subcontracts/fiscal sponsorships",
+        "Signed, current agreements with scope, deliverables and payment terms",
+        "Evidence you monitor subcontractors' fiscal and program performance (e.g. invoice review)",
+        "Subcontractors authorized by the City",
+        "Subcontractors paid on schedule / before City reimbursement",
+        "Subcontractor invoices show basis for work billed"
+      ], "docs": "Subcontract and fiscal sponsorship agreements, monitoring documentation, proof of payment" },
+      { "id": "ready", "icon": "clock", "title": "Preparedness & responsiveness", "items": [
+        "Process in place to submit all documents by the date in the Monitoring Initiation Letter",
+        "Named staff contact who will attend monitoring meetings"
+      ], "docs": "No separate document; the City tracks submission dates",
+        "tip": "Late documents after an overdue notice are a finding on their own." },
+      { "id": "registry", "icon": "award", "title": "Nonprofit registry status", "items": [
+        "In good standing with the California Attorney General Registry of Charitable Trusts"
+      ], "docs": "No documentation required. Check your status at oag.ca.gov/charities" }
+    ]
+  },
+  "review": {
+    "types": [
+      { "id": "budget", "icon": "pie-chart", "label": "Agency budget", "standards": [
+        "2a. Current (fiscal or calendar year) agency-wide budget",
+        "2b. Shows income and expense by program",
+        "2c. Shows allocation of shared and indirect costs by program",
+        "2d. Shows fundraising separately from program expenses",
+        "2e. Clearly distinguishes City, state, federal, foundation, donor and other revenue (not a roll-up)",
+        "2f. At least 15% of funding from non-City sources, or documented fundraising efforts",
+        "2g. Includes an annual cash-flow projection" ],
+        "sample": "Mission Youth Center: FY 2026-27 Agency Budget (Board approved Aug 12, 2026)\nREVENUE\nDCYF grant (City) 900,000\nHSA contract (City) 220,000\nFoundation grants 120,000\nIndividual donors 40,000\nTotal revenue 1,280,000\nEXPENSES\nAfter-school program 700,000\nFood program 380,000\nAdministration 150,000\nFundraising events 30,000\nTotal expenses 1,260,000" },
+      { "id": "financials", "icon": "bar-chart-2", "label": "Balance sheet / P&L", "standards": [
+        "5a. Balance Sheet is current (within last 3 months)",
+        "5b. Working capital ratio (current assets / current liabilities) is greater than 1",
+        "5d. P&L statement is current (within last 3 months)",
+        "5e. P&L shows year-to-date income and expense by program, contract or funding source",
+        "5f. Year-to-date net income is positive, or there is a sound plan to be positive by year-end" ],
+        "sample": "Balance Sheet as of Sept 30, 2026\nCash 85,000\nGrants receivable 140,000\nPrepaid 10,000\nTotal current assets 235,000\nAccounts payable 120,000\nAccrued payroll 95,000\nLine of credit 60,000\nTotal current liabilities 275,000\nP&L July 1 - Sept 30, 2026 (YTD)\nRevenue 310,000\nExpenses 342,000\nNet income -32,000" },
+      { "id": "audit", "icon": "file-text", "label": "Audit report", "standards": [
+        "4a. Complete audit: opinion letter, statements of financial position, activities, cash flows, functional expenses, notes, management letter",
+        "4b. Unmodified opinion",
+        "4c. No material weaknesses",
+        "4d. No going concern stated",
+        "4e. No current audit findings, significant deficiencies or questioned costs",
+        "4g. Change in unrestricted net assets positive over 2 years",
+        "4h. Change in cash positive over 2 years",
+        "4i. At least 30 days of operating cash" ],
+        "sample": "Independent Auditor's Report, FY ended June 30, 2026. Opinion: In our opinion, the financial statements present fairly, in all material respects... (unmodified). Statements included: Financial Position, Activities, Functional Expenses, Cash Flows, Notes. Management letter: we noted one significant deficiency: bank reconciliations were not reviewed by someone other than the preparer. Change in net assets without donor restrictions: FY25 +12,000; FY26 -48,000. Cash: FY25 210,000; FY26 150,000. Total expenses 1,300,000; depreciation 20,000." },
+      { "id": "policies", "icon": "lock", "label": "Fiscal policies", "standards": [
+        "6b. Policies are current (updated within the past 2 years)",
+        "6c. Complete: internal controls, financial reporting, accounts payable, accounts receivable, payroll, conflict of interest, subcontract monitoring, reimbursement",
+        "6d. Policies describe segregation of duties (e.g. two signatures over a threshold, independent bank-statement review)" ],
+        "sample": "Fiscal Policies Manual, adopted March 2021. Sections: Internal controls; Accounts payable (checks over $5,000 require two signatures); Payroll; Financial reporting to board quarterly. Bank statements are reconciled monthly by the bookkeeper." },
+      { "id": "board", "icon": "users", "label": "Board minutes", "standards": [
+        "7a. Board approved the current agency-wide budget within 3 months of fiscal-year start",
+        "7b. Board or finance committee reviews financial reports at least quarterly",
+        "7c. Board reviewed the most recent audit",
+        "7d. Board reviewed the most recent IRS Form 990",
+        "7h. Executive Director does not vote on their own compensation",
+        "7i. Board conducts an annual Executive Director performance review" ],
+        "sample": "Board Minutes, Sept 18, 2026. Present: 7 of 9 directors; ED. Finance Committee presented Q4 FY26 financials; board discussed cash position. Motion to approve FY27 budget passed unanimously. ED compensation increase approved 6-0; the ED abstained and left the room. Next meeting Dec 2026." },
+      { "id": "costalloc", "icon": "share-2", "label": "Cost allocation plan", "standards": [
+        "3a. Written procedures for allocating shared costs",
+        "3b. Shared-cost allocation method is consistent and reasonable (e.g. square feet for rent, FTEs for salaries)",
+        "3c. Written procedures for allocating indirect costs",
+        "3d. Indirect-cost allocation method is consistent and reasonable",
+        "3f. Costs invoiced across City contracts are allocated consistently, without double billing" ],
+        "sample": "Cost Allocation: Rent ($96,000/yr) split 50/50 between After-school and Food programs. Executive Director salary charged 100% to Admin. Indirect costs charged at 15% to each City contract." }
+    ]
+  },
+  "draft": {
+    "kinds": [
+      { "id": "extension", "icon": "clock", "label": "Audit extension request", "hint": "Email to the Controller",
+        "instruction": "a formal email to the SF Controller's Office requesting an extension of the audit (or financial statement) deadline. State the fiscal year, the current due date and the requested new date (no later than 12 months after year-end), the reason, and that the auditor engagement letter is attached." },
+      { "id": "corrective", "icon": "alert-triangle", "label": "Corrective action plan", "hint": "Respond to findings",
+        "instruction": "a corrective action plan responding to City fiscal monitoring findings. Use a table-like list per finding: Finding, Root cause, Corrective action, Responsible person, Target date, Evidence of completion." },
+      { "id": "aes", "icon": "globe", "label": "AES web page text", "hint": "For your website",
+        "instruction": "the text for an \"Annual Economic Statement\" page on the nonprofit's own website, listing what is posted (audit or unaudited P&L and Balance Sheet, fiscal year), and noting materials stay online for 7 years." },
+      { "id": "costalloc", "icon": "share-2", "label": "Cost allocation plan", "hint": "Written narrative",
+        "instruction": "a written cost allocation plan narrative: how shared costs (e.g. rent by square feet, salaries by FTE/time study) and indirect costs are allocated across programs and funding sources, consistently and without double billing." }
+    ]
+  },
+  "resources": [
+    { "title": "Audit Requirements Policy", "meta": "SF Controller · Dec 2024 · PDF", "icon": "file-text", "url": "https://www.sfhsa.org/sites/default/files/media/document/2024-12/policy_audit_requirements_for_nonprofits_12.24.pdf" },
+    { "title": "Corrective Action Policy", "meta": "SF Controller · Dec 2024 · PDF", "icon": "alert-triangle", "url": "https://www.sf.gov/file/corrective-action-policy" },
+    { "title": "Contract Monitoring Standards", "meta": "SF Controller · PDF", "icon": "clipboard", "url": "https://www.sf.gov/file/contract-monitoring-policy" },
+    { "title": "FY26-27 Monitoring Form", "meta": "Fiscal monitoring standards · PDF", "icon": "check-square", "url": "https://media.api.sf.gov/documents/FY27_Standard_Monitoring_Form.pdf" },
+    { "title": "Post your Annual Economic Statement", "meta": "sf.gov step-by-step", "icon": "globe", "url": "https://www.sf.gov/post-your-nonprofit-annual-economic-statement" },
+    { "title": "Nonprofit contracting hub", "meta": "Controller's programs & policies", "icon": "home", "url": "https://www.sf.gov/controllers-office-programs-policies-and-information-nonprofit-contracting" },
+    { "title": "CA Registry of Charitable Trusts", "meta": "Check your good standing", "icon": "award", "url": "https://oag.ca.gov/charities" }
+  ],
+  "tiers": {
+    "title": "Corrective action tiers",
+    "subtitle": "What happens if findings pile up",
+    "items": [
+      { "level": 1, "name": "Tier 1", "text": "Lower-severity issues, or new and fast-growing nonprofits", "points": ["Help is voluntary", "Not made public", "No funding impact"] },
+      { "level": 2, "name": "Tier 2", "text": "Serious issues that continue despite department help", "points": ["Help is required", "Publicly reported", "No funding impact"] },
+      { "level": 3, "name": "Tier 3", "text": "Severe issues, e.g. unpaid payroll taxes", "points": ["Help is required", "Publicly reported", "May affect funding"] }
+    ]
+  },
+  "ai": {
+    "persona": "You help small nonprofits funded by the City and County of San Francisco understand City audit, fiscal monitoring and corrective action requirements.",
+    "reviewerPersona": "You are a careful nonprofit fiscal monitoring reviewer for the City and County of San Francisco.",
+    "drafterPersona": "You draft compliance documents for small San Francisco nonprofits.",
+    "reviewGuidance": "the FY26-27 Standard Monitoring Form guidance",
+    "rules": "KEY CITY RULES (exact; prefer these over your own knowledge):\n- Annual Economic Statement (AES): required when a nonprofit receives $100,000 or more in City funding in a year; post on the nonprofit's own website and keep materials online for 7 years.\n- Audit: required when gross revenue is $2M or more (CA Gov Code 12586.1). With $1M+ City funding but under $2M revenue, an audit is required only if a City department funds it; otherwise unaudited Profit & Loss and Balance Sheet are posted.\n- Audit/financial statements due 9 months after fiscal year-end (best practice 6). Extension requests to the Controller at least 30 days before the due date with the auditor engagement letter; the latest extended date is 12 months after year-end.\n- Monitoring health tests: working capital ratio above 1; at least 30 days of operating cash; positive change in unrestricted net assets and cash over 2 years (or explained plan); at least 15% non-City funding (or documented fundraising efforts).\n- Corrective Action: Tier 1 voluntary help, not public; Tier 2 required help, publicly reported; Tier 3 publicly reported and may affect funding (e.g. unpaid payroll taxes).\n- Contact: SF Controller Nonprofit Monitoring team, nonprofit.monitoring@sfgov.org.",
+    "kb": { "key": "kb/us-ca-san-francisco.json", "reviewDocIndex": 3 },
+    "greeting": "Hi! I can answer questions about San Francisco's nonprofit audit, monitoring and corrective-action rules, with links to the exact policy page.",
+    "suggestions": [
+      "Do we need an audit?",
+      "When is our audit due and can we get an extension?",
+      "What is an Annual Economic Statement?",
+      "What documents prove we paid payroll taxes?",
+      "What gets a nonprofit put on Tier 2?",
+      "How should we allocate shared rent costs?"
+    ]
+  },
+  "disclaimer": "Unofficial guide based on public SF City policies (Dec 2024, FY 2026-27). Not legal, tax or accounting advice, and not endorsed by the City."
+}

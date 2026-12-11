@@ -1,0 +1,28 @@
+---
+import Icon from "./Icon.astro";
+interface Props { path: string }
+const { path } = Astro.props;
+const links = [
+  { href: "/#features", label: "Features" },
+  { href: "/#rules", label: "SF rules" },
+  { href: "/#partners", label: "For partners" },
+  { href: "/support/", label: "Support" },
+  { href: "/request/", label: "Request your county" },
+];
+---
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="CityReady home">
+      <img src="/favicon.svg" width="36" height="36" alt="" />
+      <span>City<b>Ready</b></span>
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-links" data-menu>
+      <Icon name="menu" class="i-open" /><Icon name="x" class="i-close" />
+      <span class="sr">Menu</span>
+    </button>
+    <ul class="nav-links" id="nav-links">
+      {links.map((l) => <li><a href={l.href} aria-current={l.href === path ? "page" : undefined}>{l.label}</a></li>)}
+      <li class="nav-cta"><a class="btn btn-primary btn-sm" href="/app/">Open the web app <Icon name="arrow" /></a></li>
+    </ul>
+  </div>
+</header>

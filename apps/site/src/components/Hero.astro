@@ -1,0 +1,70 @@
+---
+import Icon from "./Icon.astro";
+import { audit } from "../../../../config/jurisdictions/us-ca-san-francisco.json";
+import { outcomeFor, deadlinesFor, DEFAULT_ANSWERS, EXAMPLE_FY_END } from "../lib/audit";
+
+const out = outcomeFor(DEFAULT_ANSWERS);
+const kind = out.kind ?? "";
+const dl = deadlinesFor(out.level, kind, EXAMPLE_FY_END);
+const qs = audit.questions.filter((q) => q.id === "cityBand" || q.id === "revBand");
+const text = out.text;
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-in">
+    <div>
+      <p class="eyebrow up"><span class="dot"></span> Free for nonprofits · US &amp; Canada · No account</p>
+      <h1 id="hero-title" class="up d1">Know your audit deadline. <span class="grad">Walk into monitoring ready.</span></h1>
+      <p class="lead up d2">CityReady turns your city or county's funding rules into plain answers: do you need an audit, when is it due, are your finances in good shape, and what will the monitor ask for. Free, private, in six languages.</p>
+      <div class="cta-row up d3">
+        <a class="btn btn-primary" href="/app/">Open the web app <Icon name="arrow" /></a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <div class="store-row up d4" aria-label="Mobile apps, coming soon">
+        <span class="store" role="img" aria-label="App Store, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>App Store</strong></span></span>
+        <span class="store" role="img" aria-label="Google Play, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>Google Play</strong></span></span>
+      </div>
+      <ul class="chips up d4">
+        <li><Icon name="check" /> Always free</li>
+        <li><Icon name="check" /> Runs on your device</li>
+        <li><Icon name="check" /> Cites the exact policy page</li>
+      </ul>
+    </div>
+
+    <div class="stage up d2" id="demo" data-demo>
+      <div class="glow" aria-hidden="true"></div>
+      <div class="phone" role="group" aria-label="Interactive preview of the CityReady audit check, San Francisco example">
+        <div class="screen">
+          <span class="notch" aria-hidden="true"></span>
+          <div class="app-top"><small>San Francisco · Example</small><strong>Do I need an audit?</strong></div>
+          <div class="app-body">
+            {qs.map((q) => (
+              <div>
+                <div class="q" id={`q-${q.id}`}>{q.label}</div>
+                <div class="seg" role="group" aria-labelledby={`q-${q.id}`} data-q={q.id}>
+                  {q.options.map((o) => <button type="button" data-v={o.value} aria-pressed={DEFAULT_ANSWERS[q.id] === o.value ? "true" : "false"}>{"short" in o ? o.short : o.label}</button>)}
+                </div>
+              </div>
+            ))}
+            <div class="res" data-level={out.level} data-res aria-live="polite">
+              <h4><Icon name={out.level === "ok" ? "check" : "clock"} /><span data-title>{out.status}</span></h4>
+              <p data-text>{text}</p>
+            </div>
+            <ul class="tl" data-tl>
+              {dl.map((d) => <li class:list={{ key: d.key }}><span>{d.label.replace(/ \(attach.*\)$/, "")}</span><b>{d.date}</b></li>)}
+            </ul>
+            <p class="q" style="margin:0">Example: fiscal year ended June 30, 2026.</p>
+          </div>
+          <div class="tabs" aria-hidden="true">
+            <span class="on"><Icon name="calendar" />Audit</span><span><Icon name="chart" />Health</span><span><Icon name="check" />Checklist</span><span><Icon name="spark" />Ask AI</span>
+          </div>
+        </div>
+      </div>
+      <div class="float f1" aria-hidden="true"><span class="ico ico-o"><Icon name="file" /></span><span>Annual Economic Statement<small>Required at $100K+ City funding</small></span></div>
+      <div class="float f2" aria-hidden="true"><span class="ico ico-t"><Icon name="spark" /></span><span>Audit Requirements Policy<small>CityReady AI cites the page</small></span></div>
+      <div class="float f3" aria-hidden="true"><span class="ico ico-g"><Icon name="check" /></span><span>Working capital ratio<small>Needs to be above 1.0</small></span></div>
+    </div>
+  </div>
+</section>
+<script>
+  import "../scripts/hero";
+</script>

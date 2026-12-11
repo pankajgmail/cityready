@@ -1,0 +1,15 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+---
+<Base title="Page not found" description="That page could not be found." path="/404/" noindex>
+  <section class="nf wrap">
+    <div class="code grad" style="background:linear-gradient(100deg,#e2401b,#1b6e37);-webkit-background-clip:text;background-clip:text;color:transparent" aria-hidden="true">404</div>
+    <h1 style="font-size:2rem">We can&rsquo;t find that page.</h1>
+    <p class="muted">It may have moved. Try the home page, or the web app.</p>
+    <div class="cta-row" style="justify-content:center;margin-top:24px">
+      <a class="btn btn-primary" href="/">Go home <Icon name="arrow" /></a>
+      <a class="btn btn-outline" href="/app/">Open the web app</a>
+    </div>
+  </section>
+</Base>

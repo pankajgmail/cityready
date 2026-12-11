@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import Icon from "../components/Icon.astro";
+import { EMAIL } from "../lib/config";
+import { faqs } from "../data/faq";
+---
+<Base title="Support" description="Get help with CityReady, find answers to common questions, or report a rule that looks wrong or out of date." path="/support/">
+  <PageHero title="Support" lead="Answers to common questions, and how to reach a human." />
+  <div class="wrap" style="padding-top:48px">
+    <div class="partners">
+      <div class="card"><div class="ico-lg bg-navy"><Icon name="mail" /></div><h3>Email us</h3><p class="muted"><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />We aim to reply within a few business days.</p></div>
+      <div class="card" id="report"><div class="ico-lg bg-orange"><Icon name="file" /></div><h3>Report a wrong rule</h3><p class="muted">Email us the city, what the app says, what the official policy says, and a link or page number. Corrections to rules and deadlines get priority.</p></div>
+      <div class="card"><div class="ico-lg bg-green"><Icon name="pin" /></div><h3>Request your county</h3><p class="muted">Don&rsquo;t see your place? <a href="/request/">Tell us where you are.</a></p></div>
+    </div>
+    <div class="prose" style="max-width:52rem">
+      <h2>Frequently asked questions</h2>
+    </div>
+    <div class="faq" style="padding-bottom:72px">
+      {faqs.map((f) => <details><summary>{f.q}</summary><div><p>{f.a}</p></div></details>)}
+    </div>
+  </div>
+</Base>

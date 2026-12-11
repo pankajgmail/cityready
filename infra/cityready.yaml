@@ -1,0 +1,289 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CityReady - config + AI API (Lambda, HTTP API, DynamoDB, Bedrock) and website/web app hosting (S3 + CloudFront).
+
+Parameters:
+  CodeBucket: { Type: String, Description: S3 bucket holding the Lambda zip }
+  CodeKey: { Type: String, Description: S3 key of the Lambda zip }
+  OriginSecret: { Type: String, NoEcho: true, MinLength: 32, Description: Shared secret CloudFront sends to the API }
+  IpSalt: { Type: String, NoEcho: true, MinLength: 32, Description: Salt for hashing IPs in quota counters }
+  DomainAliases:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: "Custom domains for CloudFront, e.g. cityready.life,www.cityready.life (needs CertificateArn)"
+  CertificateArn: { Type: String, Default: "", Description: ACM certificate ARN in us-east-1 }
+  ApiRateLimit: { Type: Number, Default: 20, Description: Steady-state requests/second across the API }
+  ApiBurstLimit: { Type: Number, Default: 40 }
+
+Conditions:
+  HasDomain: !Not [!Equals [!Ref CertificateArn, ""]]
+
+Resources:
+  # ---------------------------------------------------------------- data
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: cityready
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub cityready-data-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      VersioningConfiguration: { Status: Enabled }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+
+  # ---------------------------------------------------------------- API
+  FnLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/cityready-api
+      RetentionInDays: 14
+
+  FnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: cityready-api
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub ${FnLogs.Arn}:*
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${DataBucket.Arn}/kb/*
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource:
+                  - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*
+                  - arn:aws:bedrock:*::foundation-model/anthropic.*
+
+  Fn:
+    Type: AWS::Lambda::Function
+    DependsOn: FnLogs
+    Properties:
+      FunctionName: cityready-api
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 1024
+      Timeout: 29
+      Role: !GetAtt FnRole.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey }
+      LoggingConfig: { LogGroup: !Ref FnLogs, LogFormat: Text }
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          DATA_BUCKET: !Ref DataBucket
+          ORIGIN_SECRET: !Ref OriginSecret
+          IP_SALT: !Ref IpSalt
+          NODE_OPTIONS: --enable-source-maps
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: cityready-api
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, x-cityready-client]
+        MaxAge: 86400
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Fn.Arn
+      PayloadFormatVersion: "2.0"
+      TimeoutInMillis: 30000
+
+  ApiRouteGet:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: "GET /api/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
+  ApiRoutePost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: "POST /api/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ApiRateLimit
+        ThrottlingBurstLimit: !Ref ApiBurstLimit
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Fn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*
+
+  # ---------------------------------------------------------------- website + web app
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub cityready-site-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontRead
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${SiteBucket.Arn}/*
+            Condition: { StringEquals: { AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Cdn}" } }
+          # No s3:ListBucket on purpose: missing files return 403, which CloudFront maps to /404.html.
+          # (Mapping 404 would also rewrite the API's own JSON 404s.)
+
+  SiteOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub cityready-site-oac-${AWS::Region}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  RewriteFn:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub cityready-rewrite-${AWS::Region}
+      AutoPublish: true
+      FunctionConfig: { Comment: "www->apex, /app SPA fallback, directory index", Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function redirect(loc) {
+          return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: loc }, 'cache-control': { value: 'max-age=3600' } } };
+        }
+        function handler(event) {
+          var req = event.request;
+          var host = req.headers.host ? req.headers.host.value : '';
+          var uri = req.uri;
+          var qs = Object.keys(req.querystring || {}).length ? '?' + Object.keys(req.querystring).map(function (k) {
+            var v = req.querystring[k]; return encodeURIComponent(k) + (v.value ? '=' + encodeURIComponent(v.value) : '');
+          }).join('&') : '';
+          if (host.indexOf('www.') === 0) return redirect('https://' + host.slice(4) + uri + qs);
+          var last = uri.split('/').pop();
+          var hasExt = last.indexOf('.') > -1;
+          if (uri === '/app') return redirect('/app/' + qs);
+          if (uri.indexOf('/app/') === 0) {
+            if (!hasExt) req.uri = '/app/index.html';
+            return req;
+          }
+          if (uri.slice(-1) === '/') req.uri = uri + 'index.html';
+          else if (!hasExt) return redirect(uri + '/' + qs);
+          return req;
+        }
+
+  ApiOriginPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub cityready-api-${AWS::Region}
+        Comment: Forward what the API needs (never the Host header)
+        CookiesConfig: { CookieBehavior: none }
+        QueryStringsConfig: { QueryStringBehavior: all }
+        HeadersConfig:
+          HeaderBehavior: whitelist
+          Headers: [CloudFront-Viewer-Address, Content-Type, Origin, Accept, x-cityready-client]
+
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: CityReady website, web app and API
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Aliases: !If [HasDomain, !Ref DomainAliases, !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasDomain
+          - { AcmCertificateArn: !Ref CertificateArn, SslSupportMethod: sni-only, MinimumProtocolVersion: TLSv1.2_2021 }
+          - { CloudFrontDefaultCertificate: true }
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOac.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: api
+            DomainName: !Sub ${Api}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig: { OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2], OriginReadTimeout: 30 }
+            OriginCustomHeaders: [{ HeaderName: X-Origin-Verify, HeaderValue: !Ref OriginSecret }]
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+          FunctionAssociations: [{ EventType: viewer-request, FunctionARN: !GetAtt RewriteFn.FunctionMetadata.FunctionARN }]
+        CacheBehaviors:
+          # Config is public and changes rarely: cache at the edge for the origin's max-age (5 min).
+          - PathPattern: /api/v1/config
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            Compress: true
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+            OriginRequestPolicyId: !Ref ApiOriginPolicy
+          - PathPattern: /api/v1/jurisdictions/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            Compress: true
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+            OriginRequestPolicyId: !Ref ApiOriginPolicy
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            Compress: true
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            OriginRequestPolicyId: !Ref ApiOriginPolicy
+        CustomErrorResponses:
+          - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
+
+Outputs:
+  ApiUrl: { Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com" }
+  CdnDomain: { Value: !GetAtt Cdn.DomainName }
+  CdnId: { Value: !Ref Cdn }
+  SiteBucket: { Value: !Ref SiteBucket }
+  DataBucket: { Value: !Ref DataBucket }
+  TableName: { Value: !Ref Table }

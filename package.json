@@ -1,0 +1,27 @@
+{
+  "name": "cityready",
+  "private": true,
+  "description": "CityReady: free compliance help for nonprofits funded by local government (US & Canada).",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "apps/mobile"
+  ],
+  "scripts": {
+    "test": "npm run test -w @cityready/core && npm run test -w @cityready/backend",
+    "typecheck": "tsc -p packages/core --noEmit && tsc -p backend --noEmit && tsc -p infra --noEmit",
+    "validate:config": "tsx infra/validate-config.ts"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "tsx": "^4.20.6",
+    "@types/node": "^24.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

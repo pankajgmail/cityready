@@ -1,0 +1,56 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import { EMAIL } from "../lib/config";
+const updated = "December 11, 2026";
+---
+<Base title="Privacy policy" description="CityReady has no accounts, no tracking, no analytics and no ads. Calculators and checklists run on your device, and text sent to CityReady AI is not stored." path="/privacy/">
+  <PageHero title="Privacy policy" lead={`Last updated ${updated}. This policy covers the CityReady website (cityready.life), the web app, and the CityReady iOS and Android apps.`} />
+  <div class="wrap">
+    <article class="prose">
+      <div class="callout"><p><strong>The short version.</strong> No accounts. No tracking, analytics or ads. Your calculator answers and checklist stay on your device. Text you send to CityReady AI is processed by AWS and is not stored by CityReady. If you request a county, we store what you type.</p></div>
+
+      <h2>Who we are</h2>
+      <p>CityReady is a free service that helps nonprofits understand local-government audit and monitoring requirements. You can reach us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+
+      <h2>What stays on your device</h2>
+      <p>The audit check, financial health tests and monitoring-readiness checklist run entirely on your device. The answers and numbers you enter, and the checklist items you tick, are kept in your device&rsquo;s local storage (in the app) or your browser&rsquo;s local storage (on the web). CityReady does not receive them. Clearing app data or browser data removes them.</p>
+
+      <h2>CityReady AI</h2>
+      <p>When you use CityReady AI to ask a question, review a document or draft a letter, the text you submit (and, for answers, the relevant policy excerpts we attach) is sent over an encrypted connection to <strong>Amazon Web Services (AWS), using Amazon Bedrock</strong>, to generate a response. CityReady does <strong>not store</strong> your questions, documents, drafts or the AI&rsquo;s responses on our servers, and they are not used by us to build user profiles.</p>
+      <p>Please do not include sensitive personal information (for example Social Security numbers, bank account numbers, health information, or records about the people your nonprofit serves) in text you send to the AI. AWS processes this text under its own terms and security commitments for Amazon Bedrock.</p>
+
+      <h2>Abuse prevention</h2>
+      <p>To keep the free service available to everyone, we keep simple usage counters, for example how many AI requests or county requests come from one network address per day. The counters are keyed by a one-way <strong>hashed</strong> version of the IP address, not the IP address itself, and they <strong>expire automatically after about two days</strong>. They are used only to enforce fair-use limits.</p>
+
+      <h2>County and city requests</h2>
+      <p>If you use the Request your county page, we store what you type: the place, the country, your note, and your email address if you choose to give one. We use this to decide which places to add and, if you gave an email, to tell you when your place is available. Email is optional. We do not sell or share this information. To have your request deleted, email us.</p>
+
+      <h2>What we do not do</h2>
+      <ul>
+        <li>We do not require accounts, and we do not collect names, phone numbers or payment information.</li>
+        <li>We do not use analytics, advertising, tracking pixels or third-party trackers, and we do not use cookies for tracking.</li>
+        <li>We do not sell your data or share it for advertising.</li>
+        <li>This website loads its fonts and images from its own domain, not from third-party content networks.</li>
+      </ul>
+
+      <h2>Server logs and hosting</h2>
+      <p>Like any website, our hosting infrastructure (AWS) processes standard technical information such as IP address and requested page in order to deliver pages and protect against attacks. We do not use these logs to profile or track individuals.</p>
+
+      <h2>Links to other sites</h2>
+      <p>CityReady links to official government and partner websites. Those sites have their own privacy practices.</p>
+
+      <h2>Children</h2>
+      <p>CityReady is intended for adults who work with or lead nonprofits. It is not directed to children under 13, and we do not knowingly collect personal information from children. If you believe a child has sent us information, email us and we will delete it.</p>
+
+      <h2>Your choices and rights</h2>
+      <p>Because most data stays on your device, you control it by clearing the app or browser data. For anything we hold (such as a county request), you can ask us to access or delete it by emailing <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Depending on where you live (for example California or Canadian provinces), you may have additional privacy rights, and we will honor them.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If we change this policy, we will update the date at the top of this page and, for material changes, note the change in the app or on our home page. Continued use after a change means you accept the updated policy.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about privacy? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+    </article>
+  </div>
+</Base>

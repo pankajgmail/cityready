@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import Icon from "../components/Icon.astro";
+import { EMAIL } from "../lib/config";
+---
+<Base title="For partners" description="Funders, fiscal sponsors, CPA firms and city departments: share CityReady with your nonprofits for free, or help add your jurisdiction." path="/partners/">
+  <PageHero title="For partners" lead="CityReady is free, so there is nothing to buy. Share a link, or work with us to add your jurisdiction." />
+  <div class="wrap">
+    <article class="prose" style="max-width:56rem">
+      <h2>Share CityReady with your nonprofits</h2>
+      <p>The web app is one link with no sign-in. Add it to your grantee portal, onboarding email, resource page or newsletter.</p>
+      <pre><code>&lt;a href="https://cityready.life/app/"&gt;CityReady: free audit and monitoring help&lt;/a&gt;</code></pre>
+      <p class="hint">Want a co-branded landing page, a QR code for events, or an embedded version? Ask us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+
+      <h2>Who it helps</h2>
+      <table>
+        <thead><tr><th>Partner</th><th>How CityReady helps</th></tr></thead>
+        <tbody>
+          <tr><td><strong>City departments &amp; funders</strong></td><td>Grantees arrive at monitoring knowing their deadlines and the documents you will ask for.</td></tr>
+          <tr><td><strong>Fiscal sponsors</strong></td><td>One readiness checklist and deadline calendar for every sponsored project.</td></tr>
+          <tr><td><strong>CPA &amp; bookkeeping firms</strong></td><td>Confirm audit requirements and run the financial health tests during client onboarding.</td></tr>
+          <tr><td><strong>Nonprofit networks</strong></td><td>Offer members a free, private tool in six languages.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Add a jurisdiction</h2>
+      <p>Each place is a set of configuration files: audit thresholds and deadlines, the monitoring checklist, key resources and the policy documents CityReady AI cites. If your county or city would like to be added, we will work with your team to get the rules right and keep them current.</p>
+      <p>Send us the policies you want covered and a contact who can review the result.</p>
+      <p><a class="btn btn-primary" href={`mailto:${EMAIL}?subject=Add%20our%20jurisdiction%20to%20CityReady`}>Email us <Icon name="mail" /></a> <a class="btn btn-outline" href="/request/">Request a county</a></p>
+
+      <div class="callout"><p>CityReady is an unofficial guide and does not imply endorsement by any partner or government.</p></div>
+    </article>
+  </div>
+</Base>

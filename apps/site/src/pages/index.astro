@@ -1,0 +1,266 @@
+---
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import Icon from "../components/Icon.astro";
+import { app, sf, live, EMAIL, SITE } from "../lib/config";
+import { faqs } from "../data/faq";
+
+const a = sf.audit;
+const due = a.deadlines.find((d) => d.id === "due")!;
+const best = a.deadlines.find((d) => d.id === "bestPractice")!;
+const ext = a.deadlines.find((d) => d.id === "extensionRequest")!;
+const extDue = a.deadlines.find((d) => d.id === "extendedDue")!;
+const outcomes = a.outcomes;
+const keyResources = sf.resources.slice(0, 5);
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org", "@type": "Organization", name: "CityReady", url: SITE,
+    logo: `${SITE}/icon-512.png`, email: EMAIL, description: app.tagline,
+  },
+  {
+    "@context": "https://schema.org", "@type": "SoftwareApplication", name: "CityReady",
+    applicationCategory: "BusinessApplication", operatingSystem: "Web, iOS, Android",
+    description: "Free compliance help for nonprofits funded by local government: audit requirements and deadlines, financial health checks, a monitoring-readiness checklist and CityReady AI.",
+    url: SITE, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    inLanguage: app.languages.map((l) => l.code),
+  },
+  {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  },
+];
+const greet: Record<string, string> = { en: "Hello", es: "Hola", zh: "你好", fil: "Kumusta", vi: "Xin chào", fr: "Bonjour" };
+---
+<Base
+  title="CityReady: free audit and monitoring help for nonprofits funded by local government"
+  description="Free app for small nonprofits: find out if you need an audit and when it is due, check your financial health, get ready for city monitoring, and ask CityReady AI. Private, no account, US and Canada."
+  path="/"
+  jsonLd={jsonLd}
+>
+  <Hero />
+
+  <section class="sec" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">How it works</span>
+        <h2 id="how-h">From &ldquo;what do we even need?&rdquo; to a clear plan in minutes.</h2>
+        <p>City contracting rules are written for compliance officers. CityReady translates them for the people actually running the nonprofit.</p>
+      </div>
+      <ol class="steps">
+        <li class="reveal"><div class="card"><h3>Pick your city or county</h3><p class="muted">Start with the place that funds you. Each place has its own rules, deadlines and monitoring standards.</p></div></li>
+        <li class="reveal" style="--d:.1s"><div class="card"><h3>Answer a few questions</h3><p class="muted">Tap your funding level and revenue, enter a few numbers from your financials. Results update instantly, on your device.</p></div></li>
+        <li class="reveal" style="--d:.2s"><div class="card"><h3>Get dates, gaps and next steps</h3><p class="muted">See what is due and when, which tests you pass, what the monitor will ask for, and ask CityReady AI about anything else.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="features" aria-labelledby="feat-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">What you get</span>
+        <h2 id="feat-h">Four tools. One free app.</h2>
+      </div>
+      <div class="bento">
+        <article class="card feat wide reveal">
+          <div class="ico-lg bg-orange"><Icon name="calendar" /></div>
+          <h3>Audit &amp; deadlines</h3>
+          <p class="muted">&ldquo;Do I need an audit, and when is it due?&rdquo; Answer two or three questions and CityReady tells you whether an audit or unaudited financial statements are required, then builds your timeline from your fiscal year end, with calendar-ready dates.</p>
+          <div class="demo mini">
+            <span class="pill bad"><Icon name="clock" /> {outcomes[0].status}</span>
+            <p style="margin:10px 0 0;font-size:.88rem" class="muted">{outcomes[0].text}</p>
+          </div>
+        </article>
+        <article class="card feat narrow reveal" style="--d:.1s">
+          <div class="ico-lg bg-green"><Icon name="chart" /></div>
+          <h3>Financial health</h3>
+          <p class="muted">The {sf.health.tests.length} tests monitors look at, calculated from numbers you already have.</p>
+          <ul class="tests demo">
+            {sf.health.tests.slice(0, 3).map((t) => <li><span>{t.name}</span><span>{t.need}</span></li>)}
+          </ul>
+        </article>
+        <article class="card feat narrow reveal">
+          <div class="ico-lg bg-navy"><Icon name="check" /></div>
+          <h3>Readiness checklist</h3>
+          <p class="muted">{sf.checklist.sections.length} sections of the {sf.checklist.subtitle}, with the documents to have ready. Progress is saved on your device.</p>
+          <ul class="ck demo">
+            {sf.checklist.sections.slice(0, 4).map((s, i) => <li><span class:list={["box", { on: i < 2 }]}>{i < 2 && <Icon name="check" />}</span>{s.title}</li>)}
+          </ul>
+        </article>
+        <article class="card feat wide ai-card reveal" style="--d:.1s">
+          <div class="ico-lg bg-teal"><Icon name="spark" /></div>
+          <h3>CityReady AI</h3>
+          <p>Ask questions in plain language and get answers with a citation to the exact policy page. Review a document against the monitoring standards. Draft the letters you dread writing. <a href="#ai" style="color:#9fe9b9">See an example</a></p>
+          <div class="demo"><span class="cite"><Icon name="book" /> Cited: Audit Requirements Policy · Dec 2024</span> <span class="cite"><Icon name="globe" /> English · Español · 中文 · Filipino · Tiếng Việt · Français</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="ai" aria-labelledby="ai-h">
+    <div class="wrap ai-split">
+      <div class="reveal">
+        <span class="kicker">CityReady AI</span>
+        <h2 id="ai-h">Answers you can check, not guesses.</h2>
+        <p class="muted" style="font-size:1.1rem">The exact rules are built in, so the numbers and dates are not left to chance. The AI explains them in your language and points to the page of the official policy it relied on.</p>
+        <ul class="ai-list">
+          <li><Icon name="book" /><span><strong>Policy Q&amp;A with citations.</strong> Every answer links back to the source, so you can show your board or your funder.</span></li>
+          <li><Icon name="file" /><span><strong>Document review.</strong> Paste your budget, balance sheet, policies or board minutes and see how they line up with each monitoring standard.</span></li>
+          <li><Icon name="pen" /><span><strong>Drafting help.</strong> Audit extension requests, corrective action plans, Annual Economic Statement web page text and cost allocation plans.</span></li>
+        </ul>
+      </div>
+      <div class="card ai-card reveal" style="--d:.1s" aria-label="Example CityReady AI conversation">
+        <p class="muted" style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Example conversation</p>
+        <div class="chat">
+          <div class="bubble me">We get $1.2M from the City and our total revenue is $1.5M. Do we need an audit?</div>
+          <div class="bubble ai">
+            <p style="margin:0 0 8px">Not necessarily. With $1M or more in City funding but under $2M in revenue, you only need an audit if a City department is paying for it. Otherwise, prepare an unaudited Profit &amp; Loss and Balance Sheet and post them with your Annual Economic Statement.</p>
+            <span class="cite"><Icon name="book" /> Audit Requirements Policy · Dec 2024 · p. 3</span>
+          </div>
+          <div class="bubble ai" aria-hidden="true"><span class="typing"><i></i><i></i><i></i></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">San Francisco · live now</span>
+        <h2 id="rules-h">The San Francisco rules, at a glance.</h2>
+        <p>These come from the same configuration the app uses, based on {sf.policyAsOf}.</p>
+      </div>
+      <div class="rules">
+        <div class="card rule reveal"><div class="big">$100K+</div><strong>{a.annualStatement.requiredTitle}</strong><p>{a.annualStatement.requiredText} Applies at $100K or more in City funding in a year.</p></div>
+        <div class="card rule reveal" style="--d:.08s"><div class="big o">$2M+</div><strong>Audit required</strong><p>{outcomes[0].text}</p></div>
+        <div class="card rule reveal" style="--d:.16s"><div class="big">$1M+</div><strong>City funding, under $2M revenue</strong><p>An audit is required only if a City department is paying for it. Otherwise: {outcomes[2].text.split(". ")[1].replace(/^./, (c) => c.toLowerCase())}</p></div>
+        <div class="card rule reveal" style="--d:.24s"><div class="big">{due.monthsAfterFyEnd} mo</div><strong>Audit due after fiscal year end</strong><p>Best practice is {best.monthsAfterFyEnd} months. Ask for an extension at least {Math.abs(ext.offsetDays ?? 30)} days before the due date; the latest date is {extDue.monthsAfterFyEnd} months after year end.</p></div>
+      </div>
+      <div class="two">
+        <div class="card reveal">
+          <h3>Financial health tests monitors use</h3>
+          <ul class="tests" style="margin-top:14px">
+            {sf.health.tests.map((t) => <li><span>{t.name}</span><span>{t.need}</span></li>)}
+          </ul>
+        </div>
+        <div class="card reveal" style="--d:.1s">
+          <h3>{sf.tiers.title}</h3>
+          <p class="muted" style="margin:0">{sf.tiers.subtitle}</p>
+          <ul class="tiers">
+            {sf.tiers.items.map((t) => <li><span class={`tier-n t${t.level}`}>{t.level}</span><div><p><strong>{t.name}:</strong> {t.text}</p><small>{t.points.join(" · ")}</small></div></li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="card reveal" style="margin-top:20px">
+        <h3>Official sources</h3>
+        <p class="muted" style="margin:0">Straight from the City, so you can verify everything.</p>
+        <ul class="links-list">
+          {keyResources.map((r) => <li><a href={r.url} rel="noopener noreferrer" target="_blank">{r.title}<span>{r.meta}</span></a></li>)}
+        </ul>
+      </div>
+      <p class="asof">{sf.disclaimer}</p>
+    </div>
+  </section>
+
+  <section class="sec" id="places" aria-labelledby="places-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">Where it works</span>
+        <h2 id="places-h">One city live. Yours is next.</h2>
+        <p>Every city has its own rules. CityReady is built so a new jurisdiction is a set of configuration files, not a new app. We are starting in the US and expanding to Canada.</p>
+      </div>
+      <div class="juris">
+        <div class="card reveal">
+          <h3>Available now</h3>
+          {live.map((j) => (
+            <div class="place">
+              <span class="pin"><Icon name="pin" /></span>
+              <div><strong>{j.name}, {j.region}</strong><span>{j.country === "US" ? "United States" : "Canada"} · {sf.agency.name}</span></div>
+              <span class="pill ok">Live</span>
+            </div>
+          ))}
+          <p class="muted" style="margin-top:20px">Don&rsquo;t see your county or city? Tell us where you are. Requests help us decide what to add next.</p>
+          <a class="btn btn-primary" href="/request/">Request your county <Icon name="arrow" /></a>
+        </div>
+        <div class="map reveal" style="--d:.1s" role="img" aria-label="Map placeholder: San Francisco is live, more places coming">
+          <span class="ping" aria-hidden="true"></span>
+          <span class="ghost-dot" style="top:55%;left:60%" aria-hidden="true"></span>
+          <span class="ghost-dot" style="top:30%;left:72%" aria-hidden="true"></span>
+          <span class="ghost-dot" style="top:70%;left:34%" aria-hidden="true"></span>
+          <div><Icon name="globe" class="" /><p style="margin:8px 0 0;font-weight:700">San Francisco is live.<br /><span class="muted">More places added as config.</span></p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="privacy" aria-labelledby="priv-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">Privacy first</span>
+        <h2 id="priv-h">Your finances are yours.</h2>
+        <p>{app.privacyNote}</p>
+      </div>
+      <div class="priv">
+        <div class="card reveal"><h3><Icon name="phone" />On your device</h3><p>The audit check, health tests and checklist all run locally. Your numbers never leave your phone or browser.</p></div>
+        <div class="card reveal" style="--d:.08s"><h3><Icon name="users" />No accounts</h3><p>No sign-up, no password, no profile. Open it and use it.</p></div>
+        <div class="card reveal" style="--d:.16s"><h3><Icon name="eye" />No tracking or ads</h3><p>No analytics, no advertising, no third-party trackers on this site or in the app.</p></div>
+        <div class="card reveal" style="--d:.24s"><h3><Icon name="lock" />AI text is not stored</h3><p>Text you send to CityReady AI is processed by AWS (Amazon Bedrock) to answer you. CityReady does not store it.</p></div>
+      </div>
+      <p class="reveal" style="text-align:center;margin-top:28px"><a href="/privacy/">Read the full privacy policy</a></p>
+    </div>
+  </section>
+
+  <section class="sec" id="languages" aria-labelledby="lang-h">
+    <div class="wrap">
+      <div class="sec-head center reveal">
+        <span class="kicker">Multilingual</span>
+        <h2 id="lang-h">Compliance help in the language you work in.</h2>
+        <p>Many nonprofit leaders serve communities, and run organizations, in languages other than English. CityReady AI answers in yours.</p>
+      </div>
+      <ul class="langs">
+        {app.languages.map((l, i) => <li class="reveal" style={`--d:${i * 0.06}s`}><strong lang={l.code}>{greet[l.code]}</strong><span lang={l.code}>{l.label}</span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec sec-alt" id="partners" aria-labelledby="part-h">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker">For partners</span>
+        <h2 id="part-h">Help your grantees get ready, without adding to your workload.</h2>
+        <p>CityReady is free, so there is nothing to procure. Share a link and your nonprofits can use it today.</p>
+      </div>
+      <div class="partners">
+        <div class="card reveal"><div class="ico-lg bg-navy"><Icon name="building" /></div><h3>City departments &amp; funders</h3><p>Link to CityReady from your contractor resources so grantees arrive prepared. Help us keep rules current by pointing us to policy updates.</p></div>
+        <div class="card reveal" style="--d:.08s"><div class="ico-lg bg-green"><Icon name="heart" /></div><h3>Fiscal sponsors</h3><p>Give every sponsored project the same readiness checklist and deadline calendar, without training each one separately.</p></div>
+        <div class="card reveal" style="--d:.16s"><div class="ico-lg bg-orange"><Icon name="chart" /></div><h3>CPA &amp; bookkeeping firms</h3><p>Use it in client onboarding to confirm audit requirements and run the monitoring health tests in minutes.</p></div>
+        <div class="card reveal" style="--d:.24s"><div class="ico-lg bg-teal"><Icon name="link" /></div><h3>Add a jurisdiction</h3><p>Want your county or city covered? Jurisdictions are configuration. Send us the policies and we will work with you to add them.</p></div>
+      </div>
+      <p class="reveal" style="margin-top:28px"><a class="btn btn-outline" href="/partners/">Partner details <Icon name="arrow" /></a></p>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="sec-head center reveal"><span class="kicker">FAQ</span><h2 id="faq-h">Questions, answered.</h2></div>
+      <div class="faq">
+        {faqs.map((f) => <details class="reveal"><summary>{f.q}</summary><div><p>{f.a}</p></div></details>)}
+      </div>
+      <p class="reveal" style="text-align:center;margin-top:24px"><a href="/support/">More help on the support page</a></p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:0" aria-labelledby="final-h">
+    <div class="wrap">
+      <div class="final reveal">
+        <h2 id="final-h">Be ready before the monitor calls.</h2>
+        <p class="lead">Free, private, and built for the people who keep nonprofits running.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="/app/">Open the web app <Icon name="arrow" /></a><a class="btn btn-ghost" href="/request/">Request your county</a></div>
+        <div class="store-row">
+          <span class="store" role="img" aria-label="App Store, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>App Store</strong></span></span>
+          <span class="store" role="img" aria-label="Google Play, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>Google Play</strong></span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,24 @@
+{
+  "name": "@cityready/site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "assets": "node scripts/make-assets.mjs",
+    "build": "node scripts/make-assets.mjs && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "linkcheck": "node scripts/check-links.mjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1"
+  }
+}

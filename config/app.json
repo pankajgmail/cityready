@@ -1,0 +1,36 @@
+{
+  "version": "2026.12.1",
+  "appName": "CityReady",
+  "tagline": "Free compliance help for nonprofits funded by local government.",
+  "defaultJurisdiction": "us-ca-san-francisco",
+  "jurisdictions": [
+    { "id": "us-ca-san-francisco", "name": "San Francisco", "region": "California", "country": "US", "status": "live" }
+  ],
+  "languages": [
+    { "code": "en", "label": "English", "model": "English" },
+    { "code": "es", "label": "Español", "model": "Spanish" },
+    { "code": "zh", "label": "中文", "model": "Traditional Chinese" },
+    { "code": "fil", "label": "Filipino", "model": "Filipino" },
+    { "code": "vi", "label": "Tiếng Việt", "model": "Vietnamese" },
+    { "code": "fr", "label": "Français", "model": "Canadian French" }
+  ],
+  "ai": {
+    "enabled": true,
+    "modelId": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "temperature": 0.2,
+    "maxTokens": { "ask": 700, "review": 1800, "draft": 1400 },
+    "limits": { "question": 1000, "document": 30000, "context": 3000, "details": 3000, "historyTurns": 6, "pageChars": 3500 },
+    "quota": { "perIpPerDay": 40, "globalPerDay": 3000 }
+  },
+  "features": { "jurisdictionRequests": true },
+  "links": {
+    "website": "https://cityready.life",
+    "webApp": "https://cityready.life/app/",
+    "privacy": "https://cityready.life/privacy/",
+    "terms": "https://cityready.life/terms/",
+    "support": "https://cityready.life/support/",
+    "supportEmail": "hello@cityready.life"
+  },
+  "minAppVersion": "1.0.0",
+  "privacyNote": "The calculators and checklist run on your device. Only text you send to CityReady AI leaves it, and CityReady does not store it."
+}

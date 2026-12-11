@@ -1,0 +1,44 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import { EMAIL } from "../lib/config";
+---
+<Base title="Request your county or city" description="Tell us which county or city should be next. CityReady adds new jurisdictions as configuration, in the US and Canada." path="/request/">
+  <PageHero title="Request your county or city" lead="CityReady is live for San Francisco. Tell us where you need it next and we will use requests to decide what to add." />
+  <div class="wrap">
+    <div class="prose" style="padding-bottom:72px">
+      <form class="form" id="request-form" novalidate data-endpoint="/api/v1/requests">
+        <div class="field">
+          <label for="place">Your county or city</label>
+          <input type="text" id="place" name="place" maxlength="120" required autocomplete="off" placeholder="e.g. Alameda County, or City of Toronto" aria-describedby="place-err" />
+          <p class="hint" id="place-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <fieldset>
+            <legend>Country</legend>
+            <div class="radios">
+              <label><input type="radio" name="country" value="US" checked /> United States</label>
+              <label><input type="radio" name="country" value="CA" /> Canada</label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="opt">(optional)</span></label>
+          <input type="email" id="email" name="email" maxlength="254" autocomplete="email" aria-describedby="email-hint" />
+          <p class="hint" id="email-hint">Only if you want us to tell you when your place is ready. We never share it.</p>
+        </div>
+        <div class="field">
+          <label for="note">Anything we should know? <span class="opt">(optional)</span></label>
+          <textarea id="note" name="note" maxlength="1000" placeholder="Which funders or departments do you work with?"></textarea>
+        </div>
+        <div class="status" id="request-status" role="status" aria-live="polite"></div>
+        <noscript><div class="callout"><p>This form needs JavaScript. You can also email your request to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p></div></noscript>
+        <div><button class="btn btn-primary" type="submit" id="request-submit">Send request</button></div>
+        <p class="hint">We store what you type here (and your email if you add one) so we can plan new places. See the <a href="/privacy/">privacy policy</a>.</p>
+      </form>
+    </div>
+  </div>
+</Base>
+<script>
+  import "../scripts/request";
+</script>

@@ -5,6 +5,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { MAX_WIDTH, MIN_TOUCH, radius, space, toneColorsFor, useTheme } from "../theme";
 
 // ---------- Icon ----------
@@ -17,20 +18,21 @@ export function Icon({ name, size = 20, color }: { name: string; size?: number; 
 }
 
 // ---------- Text ----------
-export function T({ children, style, size = 15, weight = "400", color, ...rest }: {
-  children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: TextStyle["fontWeight"]; color?: string;
+export function T({ children, style, size = 15, weight = "400", color, heading, ...rest }: {
+  children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: TextStyle["fontWeight"]; color?: string; /** Montserrat, for titles */ heading?: boolean;
 } & Omit<React.ComponentProps<typeof Text>, "style">) {
   const t = useTheme();
-  return <Text {...rest} style={[{ fontSize: size, fontWeight: weight, color: color ?? t.ink, lineHeight: Math.round(size * 1.38) }, style]}>{children}</Text>;
+  const font = heading ? { fontFamily: "Montserrat_800ExtraBold", fontWeight: "normal" as const } : { fontWeight: weight };
+  return <Text {...rest} style={[{ fontSize: size, color: color ?? t.ink, lineHeight: Math.round(size * 1.38) }, font, style]}>{children}</Text>;
 }
 
 // ---------- Screen ----------
 export type ScrollViewHandle = React.ComponentRef<typeof ScrollView>;
-export function Screen({ children, scroll = true, footer, scrollRef }: { children: React.ReactNode; scroll?: boolean; footer?: React.ReactNode; scrollRef?: React.RefObject<ScrollViewHandle | null> }) {
+export function Screen({ children, scroll = true, footer, scrollRef, wide }: { children: React.ReactNode; wide?: boolean; scroll?: boolean; footer?: React.ReactNode; scrollRef?: React.RefObject<ScrollViewHandle | null> }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const inner = (
-    <View style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingHorizontal: space.lg }}>{children}</View>
+    <View style={{ width: "100%", maxWidth: wide ? 1040 : MAX_WIDTH, alignSelf: "center", paddingHorizontal: space.lg }}>{children}</View>
   );
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -54,15 +56,27 @@ export function Screen({ children, scroll = true, footer, scrollRef }: { childre
 }
 
 // ---------- Header ----------
-export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+export function BackButton({ label = "Back" }: { label?: string }) {
+  const t = useTheme();
+  const router = useRouter();
+  return (
+    <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} accessibilityRole="button" accessibilityLabel={label}
+      style={{ minHeight: MIN_TOUCH, flexDirection: "row", alignItems: "center", gap: 4, paddingRight: 12 }}>
+      <Feather name="chevron-left" size={22} color={t.tint} /><T weight="700" color={t.tint}>{label}</T>
+    </Pressable>
+  );
+}
+
+export function ScreenHeader({ title, subtitle, right, back }: { title: string; subtitle?: string; right?: React.ReactNode; back?: boolean }) {
+  const muted = useTheme().muted;
   return (
     <View style={{ paddingTop: space.sm, paddingBottom: space.lg }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: space.sm }}>
-        <View style={{ flex: 1 }} />
+        <View style={{ flex: 1 }}>{back ? <BackButton /> : null}</View>
         {right}
       </View>
-      <T size={28} weight="800" accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{title}</T>
-      {subtitle ? <T color={useTheme().muted} style={{ marginTop: 4 }}>{subtitle}</T> : null}
+      <T size={26} heading accessibilityRole="header" style={{ letterSpacing: -0.4 }}>{title}</T>
+      {subtitle ? <T color={muted} style={{ marginTop: 4 }}>{subtitle}</T> : null}
     </View>
   );
 }

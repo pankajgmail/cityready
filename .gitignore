@@ -16,3 +16,7 @@ apps/mobile/android/
 *.p12
 *.keystore
 *.mobileprovision
+
+# store credentials (never commit)
+apps/mobile/secrets/
+*.p8

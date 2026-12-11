@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import { EMAIL } from "../lib/config";
+---
+<Base title="Delete your account" description="How to delete your CityReady account and data: in the app under Account, Delete account, or by emailing us." path="/delete-account/">
+  <PageHero title="Delete your account" lead="You can delete your CityReady account and its data at any time." />
+  <div class="wrap">
+    <article class="prose">
+      <h2 style="margin-top:0">Delete it in the app</h2>
+      <ol>
+        <li>Open CityReady (iOS, Android or the <a href="/app/">web app</a>) and sign in.</li>
+        <li>Go to <strong>Account</strong>.</li>
+        <li>Tap <strong>Delete account</strong> and confirm.</li>
+      </ol>
+      <p>Deletion takes effect right away. It cannot be undone.</p>
+
+      <h2>Delete it by email</h2>
+      <p>If you cannot sign in, email <a href={`mailto:${EMAIL}?subject=Delete%20my%20CityReady%20account`}>{EMAIL}</a> from the email address on your account (or tell us which address you signed in with). We will confirm and delete the account, normally within 30 days.</p>
+
+      <h2>What is deleted</h2>
+      <ul>
+        <li>Your account profile: email address, name (if your provider shared it), sign-in provider and account identifier.</li>
+        <li>Your account status, strike count and timestamps.</li>
+        <li>Your AI usage records (type, jurisdiction, text length) and any moderation excerpts stored with them.</li>
+        <li>Your county requests (place, country and note) linked to your account.</li>
+        <li>Your sign-in record with our authentication service (Amazon Cognito).</li>
+      </ul>
+
+      <h2>What is kept</h2>
+      <ul>
+        <li>Aggregate, anonymous counters (for example how many AI requests were made in total on a day) that cannot identify you.</li>
+        <li>Anything we are legally required to keep, or need to keep to protect the service from abuse, for as long as the law or that purpose requires.</li>
+      </ul>
+
+      <h2>What stays on your device</h2>
+      <p>Your calculator answers and checklist progress are stored only on your device. Deleting your account does not remove them. Clear the app data or uninstall the app to remove them. We never received them.</p>
+
+      <div class="callout"><p>Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. See also the <a href="/privacy/">privacy policy</a>.</p></div>
+    </article>
+  </div>
+</Base>

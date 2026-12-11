@@ -1,7 +1,8 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public code = "bad_request") { super(message); }
+  /** extra: additional JSON fields returned with the error (e.g. field, strikes). */
+  constructor(public status: number, message: string, public code = "bad_request", public extra?: Record<string, unknown>) { super(message); }
 }
 
 export function json(status: number, body: unknown, headers: Record<string, string> = {}): APIGatewayProxyStructuredResultV2 {

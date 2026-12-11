@@ -4,7 +4,8 @@ import type { Citation } from "@cityready/core";
 import { Banner, Button, Card, Chip, Icon, SectionLabel, T } from "../ui";
 import { Markdown } from "../Markdown";
 import { useApp } from "../../state/AppState";
-import { api, aiErrorMessage } from "../../lib/api";
+import { api, aiErrorMessage, moderationHit, type ModerationHit } from "../../lib/api";
+import { FieldNote, useIsClean, useLiveClean } from "../Moderation";
 import { copyText, shareText } from "../../lib/export";
 import { radius, space, useTheme } from "../../theme";
 
@@ -20,16 +21,21 @@ export function DraftPanel() {
   const [text, setText] = useState("");
   const [cites, setCites] = useState<Citation[]>([]);
   const [copied, setCopied] = useState(false);
+  const [hit, setHit] = useState<ModerationHit | null>(null);
+  const orgClean = useLiveClean(org);
+  const detClean = useLiveClean(details);
+  const isClean = useIsClean();
   const kind = kinds.find((k) => k.id === kindId);
   const input = { borderRadius: radius.md, borderWidth: 1, borderColor: t.border, backgroundColor: t.inputBg, color: t.ink, padding: 12, fontSize: 15 } as const;
 
   const run = async () => {
     if (!jurisdiction) return;
-    setBusy(true); setError(null); setCopied(false);
+    if (!isClean(org) || !isClean(details)) return setHit({ strikes: 0, flagged: false, message: "" });
+    setBusy(true); setError(null); setCopied(false); setHit(null);
     try {
       const r = await api.draft({ jurisdiction: jurisdiction.id, kind: kindId, orgName: org.trim() || undefined, details: details.trim() || undefined, context: aiContext(), language });
       setText(r.text); setCites(r.citations || []);
-    } catch (e) { setError(aiErrorMessage(e)); }
+    } catch (e) { const h = moderationHit(e); if (h) setHit(h); else setError(aiErrorMessage(e)); }
     finally { setBusy(false); }
   };
 
@@ -41,11 +47,14 @@ export function DraftPanel() {
       </View>
 
       <SectionLabel>Details</SectionLabel>
-      <TextInput value={org} onChangeText={setOrg} placeholder="Organization name" placeholderTextColor={t.muted} accessibilityLabel="Organization name" style={[input, { minHeight: 48, marginBottom: space.sm }]} />
-      <TextInput value={details} onChangeText={setDetails} placeholder={kind?.hint ?? "Anything specific to include"} placeholderTextColor={t.muted} multiline maxLength={appConfig.ai.limits.details}
+      <TextInput value={org} onChangeText={(v) => { setOrg(v); setHit(null); }} placeholder="Organization name" placeholderTextColor={t.muted} accessibilityLabel="Organization name" style={[input, { minHeight: 48 }]} />
+      <FieldNote clean={orgClean} hit={hit?.field === "orgName" ? hit : null} />
+      <View style={{ height: space.sm }} />
+      <TextInput value={details} onChangeText={(v) => { setDetails(v); setHit(null); }} placeholder={kind?.hint ?? "Anything specific to include"} placeholderTextColor={t.muted} multiline maxLength={appConfig.ai.limits.details}
         accessibilityLabel="Details to include" textAlignVertical="top" style={[input, { minHeight: 110 }]} />
+      <FieldNote clean={detClean} hit={hit && hit.field !== "orgName" ? hit : null} />
       <T size={12} color={t.muted} style={{ marginVertical: space.sm }}>Don&apos;t include staff names, SSNs or individual salaries.</T>
-      <Button label={busy ? "Drafting…" : "Generate draft"} icon="edit-3" variant="accent" onPress={run} loading={busy} />
+      <Button label={busy ? "Drafting…" : "Generate draft"} icon="edit-3" variant="accent" onPress={run} loading={busy} disabled={!orgClean || !detClean} />
 
       {error ? <View style={{ marginTop: space.md }}><Banner tone="warn" icon={error.offline ? "wifi-off" : "alert-circle"} title={error.offline ? "AI is offline" : "Couldn't draft"}>{error.text}</Banner></View> : null}
 

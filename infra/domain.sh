@@ -3,6 +3,7 @@
 #   AWS_PROFILE=cityready infra/domain.sh setup   # hosted zone + ACM cert (us-east-1); prints nameservers for your registrar
 #   AWS_PROFILE=cityready infra/domain.sh status  # nameserver delegation + certificate status
 #   AWS_PROFILE=cityready infra/domain.sh alias   # after the cert is ISSUED and deploy.sh re-ran: point apex + www at CloudFront
+#   AWS_PROFILE=cityready infra/domain.sh auth-cert # certificate for auth.<domain> (Cognito sign-in pages)
 set -euo pipefail
 
 DOMAIN="${DOMAIN:-cityready.life}"
@@ -85,9 +86,35 @@ alias_records() {
   echo "$DOMAIN and www.$DOMAIN now point at $cdn"
 }
 
+auth_cert() {
+  local zone arn; zone="$(zone_id)"
+  arn="$(aws ssm get-parameter --region "$REGION" --name /cityready/auth-certificate-arn --query Parameter.Value --output text 2>/dev/null || true)"
+  if [[ -z "$arn" ]]; then
+    arn="$(aws acm request-certificate --region us-east-1 --domain-name "auth.$DOMAIN" --validation-method DNS \
+      --idempotency-token cityreadyauth --tags Key=project,Value=cityready --query CertificateArn --output text)"
+    aws ssm put-parameter --region "$REGION" --name /cityready/auth-certificate-arn --type String --value "$arn" --overwrite >/dev/null
+    echo "Requested certificate $arn"
+  fi
+  local recs=""
+  for _ in $(seq 1 20); do
+    recs="$(aws acm describe-certificate --region us-east-1 --certificate-arn "$arn" \
+      --query 'Certificate.DomainValidationOptions[].ResourceRecord.[Name,Value]' --output text)"
+    [[ -n "$recs" && "$recs" != "None" ]] && break
+    sleep 3
+  done
+  echo "$recs" | sort -u | while read -r name value; do
+    [[ -z "$name" ]] && continue
+    upsert "$zone" "{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"$name\",\"Type\":\"CNAME\",\"TTL\":300,\"ResourceRecords\":[{\"Value\":\"$value\"}]}}" >/dev/null
+    echo "Validation record $name"
+  done
+  echo "Waiting for the certificate to be issued..."
+  aws acm wait certificate-validated --region us-east-1 --certificate-arn "$arn" && echo "Certificate ISSUED: $arn"
+}
+
 case "${1:-}" in
   setup) setup ;;
+  auth-cert) auth_cert ;;
   status) status ;;
   alias) alias_records ;;
-  *) echo "usage: $0 setup|status|alias"; exit 1 ;;
+  *) echo "usage: $0 setup|status|alias|auth-cert"; exit 1 ;;
 esac

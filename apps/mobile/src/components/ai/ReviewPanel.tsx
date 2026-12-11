@@ -3,7 +3,8 @@ import { TextInput, View } from "react-native";
 import type { ReviewResponse } from "@cityready/core";
 import { Banner, Button, Card, Chip, ChipRow, Icon, Pill, SectionLabel, T } from "../ui";
 import { useApp } from "../../state/AppState";
-import { api, aiErrorMessage } from "../../lib/api";
+import { api, aiErrorMessage, moderationHit, type ModerationHit } from "../../lib/api";
+import { FieldNote, useIsClean, useLiveClean } from "../Moderation";
 import { isWeb, notify } from "../../lib/platform";
 import { radius, space, useTheme } from "../../theme";
 
@@ -34,21 +35,25 @@ export function ReviewPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; offline: boolean } | null>(null);
   const [result, setResult] = useState<ReviewResponse | null>(null);
+  const [hit, setHit] = useState<ModerationHit | null>(null);
+  const clean = useLiveClean(doc);
+  const isClean = useIsClean();
   const type = types.find((x) => x.id === typeId);
   const max = appConfig.ai.limits.document;
 
   const pick = async () => {
     try {
       const f = await readPicked();
-      if (f) { setDoc(f.text.slice(0, max)); setFileName(f.name); setResult(null); if (f.text.length > max) notify("Long document", `Only the first ${max.toLocaleString()} characters will be reviewed.`); }
+      if (f) { setDoc(f.text.slice(0, max)); setFileName(f.name); setResult(null); setHit(null); if (f.text.length > max) notify("Long document", `Only the first ${max.toLocaleString()} characters will be reviewed.`); }
     } catch { notify("Couldn't read that file", "Try a plain .txt or .csv file, or paste the text."); }
   };
 
   const run = async () => {
     if (!jurisdiction || !doc.trim()) return;
-    setBusy(true); setError(null); setResult(null);
+    if (!isClean(doc)) return setHit({ strikes: 0, flagged: false, message: "" });
+    setBusy(true); setError(null); setResult(null); setHit(null);
     try { setResult(await api.review({ jurisdiction: jurisdiction.id, reviewType: typeId, document: doc.slice(0, max), language })); }
-    catch (e) { setError(aiErrorMessage(e)); }
+    catch (e) { const h = moderationHit(e); if (h) setHit(h); else setError(aiErrorMessage(e)); }
     finally { setBusy(false); }
   };
 
@@ -69,12 +74,13 @@ export function ReviewPanel() {
       </View>
       {fileName ? <T size={12} color={t.muted} style={{ marginBottom: 4 }}>Loaded {fileName}</T> : null}
       <TextInput
-        value={doc} onChangeText={(v) => { setDoc(v); setFileName(null); }} multiline maxLength={max} textAlignVertical="top"
+        value={doc} onChangeText={(v) => { setDoc(v); setFileName(null); setHit(null); }} multiline maxLength={max} textAlignVertical="top"
         placeholder="…or paste the text of your policy or report here" placeholderTextColor={t.muted} accessibilityLabel="Document text"
         style={{ minHeight: 160, maxHeight: 320, borderRadius: radius.md, borderWidth: 1, borderColor: t.border, backgroundColor: t.inputBg, color: t.ink, padding: 12, fontSize: 15 }}
       />
+      <FieldNote clean={clean} hit={hit && (!hit.field || hit.field === "document") ? hit : null} />
       <T size={11} color={t.muted} style={{ textAlign: "right", marginTop: 2, marginBottom: space.md }}>{doc.length.toLocaleString()} / {max.toLocaleString()}</T>
-      <Button label={busy ? "Reviewing…" : "Review document"} icon="search" variant="accent" onPress={run} loading={busy} disabled={!doc.trim()} />
+      <Button label={busy ? "Reviewing…" : "Review document"} icon="search" variant="accent" onPress={run} loading={busy} disabled={!doc.trim() || !clean} />
 
       {error ? <View style={{ marginTop: space.md }}><Banner tone="warn" icon={error.offline ? "wifi-off" : "alert-circle"} title={error.offline ? "AI is offline" : "Couldn't review"}>{error.text}</Banner></View> : null}
 

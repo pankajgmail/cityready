@@ -32,3 +32,12 @@ render(wrap(scaled(0.74)), 1024, "adaptive-icon.png");
 render(wrap(scaled(0.9)), 1024, "splash-icon.png");
 // Web favicon.
 render(wrap(`<rect width="100" height="100" rx="22" fill="${NAVY}"/>${group}`), 96, "favicon.png");
+// Android 13+ themed icon: alpha-only silhouette (the OS tints it). The shield is solid and the
+// building/checkmark details are knocked out of it with a mask.
+const shieldEnd = group.indexOf("</path>") + "</path>".length;
+const shield = group.slice(group.indexOf("<path"), shieldEnd);
+const detailsSrc = group.slice(shieldEnd, group.lastIndexOf("</g>"));
+const knock = detailsSrc.replace(/fill="(?!none)[^"]*"/g, 'fill="#000"').replace(/stroke="[^"]*"/g, 'stroke="#000"');
+const mono = `<defs><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><g>${knock}</g></mask></defs>` +
+  `<g transform="translate(50 50) scale(0.74) translate(-50 -50)"><g transform="translate(9 9) scale(.82)" mask="url(#k)">${shield.replace(/fill="[^"]*"/, 'fill="#000"').replace(/stroke="[^"]*"/, 'stroke="#000"')}</g></g>`;
+render(wrap(mono), 1024, "monochrome-icon.png");

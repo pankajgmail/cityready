@@ -13,9 +13,17 @@ Parameters:
   CertificateArn: { Type: String, Default: "", Description: ACM certificate ARN in us-east-1 }
   ApiRateLimit: { Type: Number, Default: 20, Description: Steady-state requests/second across the API }
   ApiBurstLimit: { Type: Number, Default: 40 }
+  AuthCertificateArn: { Type: String, Default: "", Description: "ACM certificate (us-east-1) for auth.<domain>, the Cognito sign-in pages" }
+  HostedZoneId: { Type: String, Default: "", Description: Route 53 zone for the domain (for the auth.<domain> record) }
+  IdentityProviders:
+    Type: CommaDelimitedList
+    Default: COGNITO
+    Description: "Sign-in providers on the app client, e.g. Google,SignInWithApple (create them first with infra/auth.sh)"
+  AdminEmails: { Type: String, Default: "", Description: Comma-separated emails that are always admins }
 
 Conditions:
   HasDomain: !Not [!Equals [!Ref CertificateArn, ""]]
+  HasAuthDomain: !And [!Condition HasDomain, !Not [!Equals [!Ref AuthCertificateArn, ""]], !Not [!Equals [!Ref HostedZoneId, ""]]]
 
 Resources:
   # ---------------------------------------------------------------- data
@@ -29,9 +37,16 @@ Resources:
       AttributeDefinitions:
         - { AttributeName: pk, AttributeType: S }
         - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: S }
       KeySchema:
         - { AttributeName: pk, KeyType: HASH }
         - { AttributeName: sk, KeyType: RANGE }
+      # Admin user list: gsi1pk="USERS", sorted by lastSeenAt.
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema: [{ AttributeName: gsi1pk, KeyType: HASH }, { AttributeName: gsi1sk, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
       SSESpecification: { SSEEnabled: true }
@@ -46,6 +61,99 @@ Resources:
       BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
       VersioningConfiguration: { Status: Enabled }
       OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+
+  # ---------------------------------------------------------------- sign-in (Google + Sign in with Apple via Cognito)
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: cityready-users
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: ACTIVE
+      # Federated sign-in only: nobody can create a password account.
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }
+      UsernameConfiguration: { CaseSensitive: false }
+      AccountRecoverySetting: { RecoveryMechanisms: [{ Name: admin_only, Priority: 1 }] }
+      UserPoolTags: { project: cityready }
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: cityready-apps
+      GenerateSecret: false # public client (mobile + web): authorization code + PKCE
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      SupportedIdentityProviders: !Ref IdentityProviders
+      CallbackURLs: !If
+        - HasDomain
+        - [cityready://auth, !Sub ["https://${D}/app/auth", { D: !Select [0, !Ref DomainAliases] }], http://localhost:8081/app/auth]
+        - [cityready://auth, http://localhost:8081/app/auth]
+      LogoutURLs: !If
+        - HasDomain
+        - [cityready://signout, !Sub ["https://${D}/app/", { D: !Select [0, !Ref DomainAliases] }], http://localhost:8081/app/]
+        - [cityready://signout, http://localhost:8081/app/]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      IdTokenValidity: 1
+      AccessTokenValidity: 1
+      RefreshTokenValidity: 30
+      TokenValidityUnits: { IdToken: hours, AccessToken: hours, RefreshToken: days }
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Condition: HasAuthDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub ["auth.${D}", { D: !Select [0, !Ref DomainAliases] }]
+      CustomDomainConfig: { CertificateArn: !Ref AuthCertificateArn }
+      ManagedLoginVersion: 2
+
+  ManagedLoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Condition: HasAuthDomain
+    DependsOn: UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref UserPoolClient
+      UseCognitoProvidedValues: true
+
+  AuthDnsRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasAuthDomain
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Sub ["auth.${D}", { D: !Select [0, !Ref DomainAliases] }]
+      Type: A
+      AliasTarget: { HostedZoneId: Z2FDTNDATAQYW2, DNSName: !GetAtt UserPoolDomain.CloudFrontDistribution, EvaluateTargetHealth: false }
+
+  # ---------------------------------------------------------------- moderation
+  Guardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: cityready-moderation
+      Description: Profanity and abuse filter for CityReady free text (AI tab and requests)
+      BlockedInputMessaging: Please keep CityReady respectful. Remove offensive language and try again.
+      BlockedOutputsMessaging: The AI reply was withheld by our content filter. Please rephrase and try again.
+      WordPolicyConfig: { ManagedWordListsConfig: [{ Type: PROFANITY }] }
+      # MISCONDUCT is left out on purpose: it fires on normal fraud / audit / internal-controls questions.
+      ContentPolicyConfig:
+        FiltersConfig:
+          - { Type: HATE, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: INSULTS, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: SEXUAL, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: VIOLENCE, InputStrength: MEDIUM, OutputStrength: MEDIUM }
+          - { Type: PROMPT_ATTACK, InputStrength: MEDIUM, OutputStrength: NONE }
+
+  # Change the Description to publish a new version after editing the guardrail.
+  GuardrailVersion:
+    Type: AWS::Bedrock::GuardrailVersion
+    Properties:
+      GuardrailIdentifier: !GetAtt Guardrail.GuardrailId
+      Description: v1
 
   # ---------------------------------------------------------------- API
   FnLogs:
@@ -69,8 +177,14 @@ Resources:
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub ${FnLogs.Arn}:*
               - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
-                Resource: !GetAtt Table.Arn
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:BatchWriteItem]
+                Resource: [!GetAtt Table.Arn, !Sub "${Table.Arn}/index/gsi1"]
+              - Effect: Allow
+                Action: bedrock:ApplyGuardrail
+                Resource: !GetAtt Guardrail.GuardrailArn
+              - Effect: Allow
+                Action: [cognito-idp:AdminDisableUser, cognito-idp:AdminEnableUser, cognito-idp:AdminUserGlobalSignOut, cognito-idp:AdminDeleteUser]
+                Resource: !GetAtt UserPool.Arn
               - Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub ${DataBucket.Arn}/kb/*
@@ -99,6 +213,14 @@ Resources:
           DATA_BUCKET: !Ref DataBucket
           ORIGIN_SECRET: !Ref OriginSecret
           IP_SALT: !Ref IpSalt
+          USER_POOL_ID: !Ref UserPool
+          USER_POOL_CLIENT_ID: !Ref UserPoolClient
+          AUTH_DOMAIN: !If [HasAuthDomain, !Ref UserPoolDomain, ""]
+          AUTH_PROVIDERS: !Join [",", !Ref IdentityProviders]
+          ADMIN_EMAILS: !Ref AdminEmails
+          SITE_URL: !If [HasDomain, !Sub ["https://${D}", { D: !Select [0, !Ref DomainAliases] }], ""]
+          GUARDRAIL_ID: !GetAtt Guardrail.GuardrailId
+          GUARDRAIL_VERSION: !GetAtt GuardrailVersion.Version
           NODE_OPTIONS: --enable-source-maps
 
   Api:
@@ -108,8 +230,8 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins: ["*"]
-        AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [content-type, x-cityready-client]
+        AllowMethods: [GET, POST, DELETE, OPTIONS]
+        AllowHeaders: [authorization, content-type, x-cityready-client]
         MaxAge: 86400
 
   ApiIntegration:
@@ -127,6 +249,9 @@ Resources:
   ApiRoutePost:
     Type: AWS::ApiGatewayV2::Route
     Properties: { ApiId: !Ref Api, RouteKey: "POST /api/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
+  ApiRouteDelete:
+    Type: AWS::ApiGatewayV2::Route
+    Properties: { ApiId: !Ref Api, RouteKey: "DELETE /api/{proxy+}", Target: !Sub "integrations/${ApiIntegration}" }
 
   ApiStage:
     Type: AWS::ApiGatewayV2::Stage
@@ -222,6 +347,24 @@ Resources:
           HeaderBehavior: whitelist
           Headers: [CloudFront-Viewer-Address, Content-Type, Origin, Accept, x-cityready-client]
 
+  # CloudFront only forwards the Authorization header if it is part of the cache key, which needs a
+  # non-zero MaxTTL. Responses for signed-in routes are "no-store", so nothing is actually cached.
+  ApiAuthCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub cityready-api-auth-${AWS::Region}
+        Comment: Forward Authorization to the API (no caching in practice)
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 1
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig: { CookieBehavior: none }
+          QueryStringsConfig: { QueryStringBehavior: all }
+          HeadersConfig: { HeaderBehavior: whitelist, Headers: [Authorization] }
+
   Cdn:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -275,7 +418,7 @@ Resources:
             ViewerProtocolPolicy: https-only
             Compress: true
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
-            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            CachePolicyId: !Ref ApiAuthCachePolicy
             OriginRequestPolicyId: !Ref ApiOriginPolicy
         CustomErrorResponses:
           - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
@@ -287,3 +430,7 @@ Outputs:
   SiteBucket: { Value: !Ref SiteBucket }
   DataBucket: { Value: !Ref DataBucket }
   TableName: { Value: !Ref Table }
+  UserPoolId: { Value: !Ref UserPool }
+  UserPoolClientId: { Value: !Ref UserPoolClient }
+  AuthDomain: { Value: !If [HasAuthDomain, !Ref UserPoolDomain, "(not configured)"] }
+  GuardrailId: { Value: !GetAtt Guardrail.GuardrailId }

@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import { Image, Pressable, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useApp } from "../src/state/AppState";
-import { api } from "../src/lib/api";
+import { api, aiErrorMessage, moderationHit, type ModerationHit } from "../src/lib/api";
+import { useAuth } from "../src/state/AuthState";
+import { SignInCard } from "../src/components/SignIn";
+import { FieldNote, useIsClean, useLiveClean } from "../src/components/Moderation";
 import { Banner, Button, Card, Chip, ChipRow, Icon, Pill, Screen, SectionLabel, T } from "../src/components/ui";
 import { MIN_TOUCH, radius, space, useTheme } from "../src/theme";
 
@@ -29,7 +32,7 @@ export default function Onboarding() {
     <Screen>
       <View style={{ alignItems: "center", paddingTop: space.xl, paddingBottom: space.lg }}>
         <Image source={require("../assets/icon.png")} style={{ width: 84, height: 84, borderRadius: 20 }} accessibilityIgnoresInvertColors accessibilityLabel="CityReady logo" />
-        <T size={30} weight="800" style={{ marginTop: space.md, letterSpacing: -0.5 }} accessibilityRole="header">{appConfig.appName}</T>
+        <T size={30} heading style={{ marginTop: space.md, letterSpacing: -0.5 }} accessibilityRole="header">{appConfig.appName}</T>
         <T color={t.muted} style={{ textAlign: "center", marginTop: 4, maxWidth: 420 }}>{appConfig.tagline}</T>
       </View>
 
@@ -64,26 +67,42 @@ export default function Onboarding() {
   );
 }
 
-function RequestForm({ onDone }: { onDone: () => void }) {
+export function RequestForm({ onDone, initialPlace = "" }: { onDone: () => void; initialPlace?: string }) {
   const t = useTheme();
-  const [place, setPlace] = useState("");
+  const { status } = useAuth();
+  const [place, setPlace] = useState(initialPlace.slice(0, 120));
   const [country, setCountry] = useState<"US" | "CA">("US");
-  const [email, setEmail] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [hit, setHit] = useState<ModerationHit | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "warn" | "bad"; text: string } | null>(null);
+  const placeClean = useLiveClean(place);
+  const noteClean = useLiveClean(note);
+  const isClean = useIsClean();
 
-  const input = { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: t.border, backgroundColor: t.inputBg, color: t.ink, paddingHorizontal: 12, fontSize: 16, marginBottom: space.sm } as const;
+  const input = { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: t.border, backgroundColor: t.inputBg, color: t.ink, paddingHorizontal: 12, fontSize: 16 } as const;
+
+  if (status !== "signedIn") {
+    return (
+      <View>
+        <SignInCard title="Sign in to request a county" compact />
+        <Button label="Close" variant="ghost" onPress={onDone} />
+      </View>
+    );
+  }
 
   const submit = async () => {
     if (place.trim().length < 2) return setMsg({ tone: "warn", text: "Please tell us the county or city." });
-    setBusy(true); setMsg(null);
+    if (!isClean(place) || !isClean(note)) return setHit({ strikes: 0, flagged: false, message: "" });
+    setBusy(true); setMsg(null); setHit(null);
     try {
-      await api.requestJurisdiction({ place: place.trim(), country, email: email.trim() || undefined });
+      await api.requestJurisdiction({ place: place.trim(), country, note: note.trim() || undefined });
       setMsg({ tone: "ok", text: "Thanks! We've noted your request. We add places based on demand." });
-      setPlace(""); setEmail("");
+      setPlace(""); setNote("");
     } catch (e) {
-      const offline = (e as { code?: string }).code === "network" || (e as { status?: number }).status === 0;
-      setMsg({ tone: offline ? "warn" : "bad", text: offline ? "You appear to be offline (or the service isn't live yet). Please try again later." : (e as Error).message });
+      const h = moderationHit(e);
+      if (h) setHit(h);
+      else { const m = aiErrorMessage(e); setMsg({ tone: m.offline ? "warn" : "bad", text: m.offline ? "You appear to be offline (or the service isn't live yet). Please try again later." : m.text }); }
     } finally { setBusy(false); }
   };
 
@@ -91,16 +110,19 @@ function RequestForm({ onDone }: { onDone: () => void }) {
     <Card>
       <T weight="800" size={17}>Request your county or city</T>
       <T size={13} color={t.muted} style={{ marginBottom: space.md }}>CityReady is adding places based on demand.</T>
-      <TextInput value={place} onChangeText={setPlace} placeholder="County or city, state/province" placeholderTextColor={t.muted} style={input} accessibilityLabel="County or city" autoCapitalize="words" />
+      <TextInput value={place} onChangeText={(v) => { setPlace(v); setHit(null); }} placeholder="County or city, state/province" placeholderTextColor={t.muted} style={input} accessibilityLabel="County or city" autoCapitalize="words" />
+      <FieldNote clean={placeClean} hit={hit && (hit.field === "place" || !hit.field) ? hit : null} />
+      <View style={{ height: space.sm }} />
       <ChipRow>
         <Chip radio label="United States" selected={country === "US"} onPress={() => setCountry("US")} />
         <Chip radio label="Canada" selected={country === "CA"} onPress={() => setCountry("CA")} />
       </ChipRow>
       <View style={{ height: space.sm }} />
-      <TextInput value={email} onChangeText={setEmail} placeholder="Email (optional, to tell you when it's ready)" placeholderTextColor={t.muted} style={input} accessibilityLabel="Email, optional" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <TextInput value={note} onChangeText={(v) => { setNote(v); setHit(null); }} placeholder="Anything we should know? (optional)" placeholderTextColor={t.muted} multiline maxLength={500} style={[input, { minHeight: 80, paddingTop: 10 }]} accessibilityLabel="Note, optional" textAlignVertical="top" />
+      <FieldNote clean={noteClean} hit={hit?.field === "note" ? hit : null} />
       {msg ? <Banner tone={msg.tone} icon={msg.tone === "ok" ? "check-circle" : "alert-circle"}>{msg.text}</Banner> : null}
-      <View style={{ flexDirection: "row", gap: space.sm }}>
-        <Button label="Send request" onPress={submit} loading={busy} style={{ flex: 1 }} />
+      <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.sm }}>
+        <Button label="Send request" onPress={submit} loading={busy} disabled={!placeClean || !noteClean} style={{ flex: 1 }} />
         <Button label="Close" variant="ghost" onPress={onDone} />
       </View>
     </Card>

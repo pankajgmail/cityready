@@ -1,0 +1,15 @@
+---
+import Icon from "./Icon.astro";
+import { STORE } from "../lib/config";
+interface Props { light?: boolean }
+const { light = false } = Astro.props;
+const items = [
+  { name: "App Store", url: STORE.appStore, pre: "Download on the", icon: "phone" },
+  { name: "Google Play", url: STORE.playStore, pre: "Get it on", icon: "phone" },
+];
+---
+<div class:list={["store-row", { light }]}>
+  {items.map((s) => s.url
+    ? <a class:list={["store", "store-live", { "store-light": light }]} href={s.url} rel="noopener"><Icon name={s.icon} /><span><small>{s.pre}</small><strong>{s.name}</strong></span></a>
+    : <span class:list={["store", { "store-light": light }]} role="img" aria-label={`${s.name}, coming soon`}><Icon name={s.icon} /><span><small>Coming soon</small><strong>{s.name}</strong></span></span>)}
+</div>

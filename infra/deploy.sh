@@ -30,6 +30,9 @@ secret() { # get-or-create a random SecureString in SSM
   printf '%s' "$value"
 }
 
+# Plain SSM parameter value, or empty if it doesn't exist.
+param() { aws ssm get-parameter --name "$1" --query Parameter.Value --output text 2>/dev/null || true; }
+
 deploy_stack() {
   log "Checking config and tests"
   cd "$ROOT"
@@ -63,6 +66,19 @@ deploy_stack() {
       echo "Certificate is $status - deploying without the custom domain for now."; cert=""; fi
   fi
 
+  # Sign-in pages on auth.<domain> (infra/domain.sh auth-cert), providers (infra/auth.sh), admins (infra/auth.sh admins).
+  local auth_cert="" zone="" providers admins
+  if [[ -n "$cert" ]]; then
+    auth_cert="$(param /cityready/auth-certificate-arn)"
+    if [[ -n "$auth_cert" && "$(aws acm describe-certificate --region us-east-1 --certificate-arn "$auth_cert" --query Certificate.Status --output text)" != "ISSUED" ]]; then
+      echo "Auth certificate is not issued yet - skipping auth.$DOMAIN."; auth_cert=""; fi
+    zone="$(aws route53 list-hosted-zones-by-name --dns-name "$DOMAIN" \
+      --query "HostedZones[?Name=='$DOMAIN.' && Config.PrivateZone==\`false\`].Id | [0]" --output text | sed 's|/hostedzone/||')"
+    [[ "$zone" == "None" ]] && zone=""
+  fi
+  providers="$(param /cityready/auth/providers)"; providers="${providers:-COGNITO}"
+  admins="$(param /cityready/admin-emails)"
+
   log "Deploying stack $STACK ($REGION)"
   aws cloudformation deploy --stack-name "$STACK" \
     --template-file "$ROOT/infra/cityready.yaml" \
@@ -71,7 +87,8 @@ deploy_stack() {
     --parameter-overrides \
       CodeBucket="$ARTIFACTS" CodeKey="$key" \
       OriginSecret="$(secret /cityready/origin-secret)" IpSalt="$(secret /cityready/ip-salt)" \
-      CertificateArn="$cert" DomainAliases="$aliases"
+      CertificateArn="$cert" DomainAliases="$aliases" \
+      AuthCertificateArn="$auth_cert" HostedZoneId="$zone" IdentityProviders="$providers" AdminEmails="$admins"
 }
 
 publish_config() {

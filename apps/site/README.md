@@ -1,6 +1,6 @@
 # CityReady marketing site (cityready.life)
 
-Static Astro site: home, `/request/`, `/privacy/`, `/terms/`, `/support/`, `/partners/`, `404`.
+Static Astro site: home, `/request/`, `/privacy/`, `/terms/`, `/support/`, `/delete-account/`, `/partners/`, `404`.
 Hand-written CSS (no framework), self-hosted fonts, no analytics, no third-party requests.
 
 This project is **not** part of the root npm workspaces. Run npm only inside `apps/site`.
@@ -28,8 +28,8 @@ scripts/make-assets.mjs generates favicon-16/32, favicon.ico, apple-touch-icon, 
 scripts/check-links.mjs link/asset checker for dist/
 src/layouts/Base.astro  <head> (SEO, OG/Twitter, canonical, JSON-LD slot), nav, footer
 src/components/         Nav, Footer, Hero (interactive phone), Icon (inline SVG), PageHero
-src/pages/              index, request, privacy, terms, support, partners, 404
-src/scripts/            site.ts (menu + scroll reveal), hero.ts (phone demo), request.ts (form)
+src/pages/              index, request, privacy, terms, support, delete-account, partners, 404
+src/scripts/            site.ts (menu + scroll reveal), hero.ts (phone demo)
 src/lib/                config.ts (JSON imports), audit.ts (outcome + deadline logic, same rules as the app)
 src/data/faq.ts         FAQ shared by home + support (also emitted as FAQPage JSON-LD)
 src/styles/global.css   all styling (tokens, light/dark via prefers-color-scheme, reduced-motion)
@@ -49,11 +49,14 @@ Editing config and rebuilding updates the site. A few headline figures ($100K, $
 conversation are hand-written copy in `src/pages/index.astro`; check them if thresholds change.
 When more jurisdictions are added, the "live" list renders them automatically (`status === "live"`).
 
-## Request form
+## Request page, sign-in and store links
 
-`/request/` posts JSON `{place, country: "US"|"CA", email?, note?}` to `POST /api/v1/requests` (same origin).
-Error shape `{message, code}` from the API is shown to the user; network/5xx errors show a fallback with
-hello@cityready.life. Without JavaScript a `<noscript>` note points to email.
+`/request/` makes no API call. It explains the flow and links to the app route `https://cityready.life/app/request`
+(sign-in required; `/request/?place=Name` is passed on as `?place=`), with a mailto fallback to the support email.
+`/delete-account/` is the public deletion URL for Google Play and is linked from privacy, support and the footer.
+
+Store badges ("Coming soon" until launch) are rendered by `src/components/StoreBadges.astro`. To switch them on, add
+`links.appStore` and/or `links.playStore` to `config/app.json`; each badge becomes a link when its URL is present.
 
 ## Security / CSP notes
 
@@ -65,7 +68,7 @@ Inline pieces, if a CSP is added at CloudFront:
 - `<script type="application/ld+json">` blocks are data, not executed (no CSP entry needed)
 - `style="..."` attributes are used in places (e.g. `--d` reveal delays), so `style-src` needs `'unsafe-inline'`
   or refactor them to classes
-- no inline event handlers; `connect-src 'self'` is enough for the request form; fonts/images are same-origin
+- no inline event handlers; `connect-src 'self'` (the site makes no API calls); fonts/images are same-origin
   (`font-src 'self'`, `img-src 'self' data:`)
 
 Suggested baseline: `default-src 'self'; script-src 'self' 'sha256-WZRJ...'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.

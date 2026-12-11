@@ -3,7 +3,9 @@ import { Animated, Easing, Pressable, TextInput, View } from "react-native";
 import type { Citation } from "@cityready/core";
 import { Icon, Pill, T } from "../ui";
 import { Markdown } from "../Markdown";
+import { FieldNote, useLiveClean } from "../Moderation";
 import type { ChatMsg } from "../../lib/useChat";
+import type { ModerationHit } from "../../lib/api";
 import { openUrl } from "../../lib/export";
 import { MIN_TOUCH, radius, space, useTheme } from "../../theme";
 
@@ -91,11 +93,14 @@ export function AskMessages({ greeting, suggestions, messages, busy, onSuggest }
   );
 }
 
-export function Composer({ value, onChange, onSend, busy, max }: { value: string; onChange: (v: string) => void; onSend: () => void; busy: boolean; max: number }) {
+export function Composer({ value, onChange, onSend, busy, max, note }: { value: string; onChange: (v: string) => void; onSend: () => void; busy: boolean; max: number; note?: ModerationHit | null }) {
   const t = useTheme();
-  const can = value.trim().length > 0 && !busy;
+  const clean = useLiveClean(value);
+  const can = value.trim().length > 0 && !busy && clean;
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: t.border, backgroundColor: t.card }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: t.border, backgroundColor: t.card }}>
+    {clean && !note ? null : <View style={{ paddingHorizontal: 12, paddingTop: 6 }}><FieldNote clean={clean} hit={note} /></View>}
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 10 }}>
       <TextInput
         value={value} onChangeText={onChange} placeholder="Ask a question…" placeholderTextColor={t.muted} multiline maxLength={max}
         accessibilityLabel="Your question" returnKeyType="send" blurOnSubmit
@@ -106,6 +111,7 @@ export function Composer({ value, onChange, onSend, busy, max }: { value: string
         style={{ width: MIN_TOUCH + 4, height: MIN_TOUCH + 4, borderRadius: (MIN_TOUCH + 4) / 2, backgroundColor: can ? t.orange : t.cardAlt, alignItems: "center", justifyContent: "center" }}>
         <Icon name="send" size={20} color={can ? "#fff" : t.muted} />
       </Pressable>
+    </View>
     </View>
   );
 }

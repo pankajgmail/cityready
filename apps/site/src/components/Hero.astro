@@ -1,5 +1,6 @@
 ---
 import Icon from "./Icon.astro";
+import StoreBadges from "./StoreBadges.astro";
 import { audit } from "../../../../config/jurisdictions/us-ca-san-francisco.json";
 import { outcomeFor, deadlinesFor, DEFAULT_ANSWERS, EXAMPLE_FY_END } from "../lib/audit";
 
@@ -12,17 +13,14 @@ const text = out.text;
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-in">
     <div>
-      <p class="eyebrow up"><span class="dot"></span> Free for nonprofits · US &amp; Canada · No account</p>
+      <p class="eyebrow up"><span class="dot"></span> Free for nonprofits · US &amp; Canada · Core tools need no account</p>
       <h1 id="hero-title" class="up d1">Know your audit deadline. <span class="grad">Walk into monitoring ready.</span></h1>
       <p class="lead up d2">CityReady turns your city or county's funding rules into plain answers: do you need an audit, when is it due, are your finances in good shape, and what will the monitor ask for. Free, private, in six languages.</p>
       <div class="cta-row up d3">
         <a class="btn btn-primary" href="/app/">Open the web app <Icon name="arrow" /></a>
         <a class="btn btn-ghost" href="#how">See how it works</a>
       </div>
-      <div class="store-row up d4" aria-label="Mobile apps, coming soon">
-        <span class="store" role="img" aria-label="App Store, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>App Store</strong></span></span>
-        <span class="store" role="img" aria-label="Google Play, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>Google Play</strong></span></span>
-      </div>
+      <div class="up d4"><StoreBadges /></div>
       <ul class="chips up d4">
         <li><Icon name="check" /> Always free</li>
         <li><Icon name="check" /> Runs on your device</li>

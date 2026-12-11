@@ -10,10 +10,15 @@
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.940.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.940.0",
     "@aws-sdk/client-dynamodb": "^3.940.0",
     "@aws-sdk/client-s3": "^3.940.0",
     "@aws-sdk/lib-dynamodb": "^3.940.0",
-    "@cityready/core": "*"
+    "@cityready/core": "*",
+    "aws-jwt-verify": "^5.1.0"
   },
-  "devDependencies": { "esbuild": "^0.28.2", "@types/aws-lambda": "^8.10.150" }
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "@types/aws-lambda": "^8.10.150"
+  }
 }

@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Hero from "../components/Hero.astro";
 import Icon from "../components/Icon.astro";
+import StoreBadges from "../components/StoreBadges.astro";
 import { app, sf, live, EMAIL, SITE } from "../lib/config";
 import { faqs } from "../data/faq";
 
@@ -34,7 +35,7 @@ const greet: Record<string, string> = { en: "Hello", es: "Hola", zh: "你好", f
 ---
 <Base
   title="CityReady: free audit and monitoring help for nonprofits funded by local government"
-  description="Free app for small nonprofits: find out if you need an audit and when it is due, check your financial health, get ready for city monitoring, and ask CityReady AI. Private, no account, US and Canada."
+  description="Free app for small nonprofits: find out if you need an audit and when it is due, check your financial health, get ready for city monitoring, and ask CityReady AI. Private, core tools need no account, US and Canada."
   path="/"
   jsonLd={jsonLd}
 >
@@ -198,13 +199,13 @@ const greet: Record<string, string> = { en: "Hello", es: "Hola", zh: "你好", f
       <div class="sec-head reveal">
         <span class="kicker">Privacy first</span>
         <h2 id="priv-h">Your finances are yours.</h2>
-        <p>{app.privacyNote}</p>
+        <p>{app.privacyNote} Signing in (free, with Google or Apple) is only needed for CityReady AI and county requests.</p>
       </div>
       <div class="priv">
         <div class="card reveal"><h3><Icon name="phone" />On your device</h3><p>The audit check, health tests and checklist all run locally. Your numbers never leave your phone or browser.</p></div>
-        <div class="card reveal" style="--d:.08s"><h3><Icon name="users" />No accounts</h3><p>No sign-up, no password, no profile. Open it and use it.</p></div>
+        <div class="card reveal" style="--d:.08s"><h3><Icon name="users" />Sign in only for AI</h3><p>The audit check, health tests and checklist need no account. Sign in free with Google or Apple only to use CityReady AI or request your county.</p></div>
         <div class="card reveal" style="--d:.16s"><h3><Icon name="eye" />No tracking or ads</h3><p>No analytics, no advertising, no third-party trackers on this site or in the app.</p></div>
-        <div class="card reveal" style="--d:.24s"><h3><Icon name="lock" />AI text is not stored</h3><p>Text you send to CityReady AI is processed by AWS (Amazon Bedrock) to answer you. CityReady does not store it.</p></div>
+        <div class="card reveal" style="--d:.24s"><h3><Icon name="lock" />AI text is not stored</h3><p>Your questions, documents and drafts go to Amazon Bedrock to generate the answer. CityReady does not keep them.</p></div>
       </div>
       <p class="reveal" style="text-align:center;margin-top:28px"><a href="/privacy/">Read the full privacy policy</a></p>
     </div>
@@ -256,10 +257,7 @@ const greet: Record<string, string> = { en: "Hello", es: "Hola", zh: "你好", f
         <h2 id="final-h">Be ready before the monitor calls.</h2>
         <p class="lead">Free, private, and built for the people who keep nonprofits running.</p>
         <div class="cta-row"><a class="btn btn-primary" href="/app/">Open the web app <Icon name="arrow" /></a><a class="btn btn-ghost" href="/request/">Request your county</a></div>
-        <div class="store-row">
-          <span class="store" role="img" aria-label="App Store, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>App Store</strong></span></span>
-          <span class="store" role="img" aria-label="Google Play, coming soon"><Icon name="phone" /><span><small>Coming soon</small><strong>Google Play</strong></span></span>
-        </div>
+        <StoreBadges />
       </div>
     </div>
   </section>

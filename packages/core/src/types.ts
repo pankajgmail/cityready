@@ -104,16 +104,43 @@ export interface AppConfig {
     temperature: number;
     maxTokens: { ask: number; review: number; draft: number };
     limits: { question: number; document: number; context: number; details: number; historyTurns: number; pageChars: number };
-    quota: { perIpPerDay: number; globalPerDay: number };
+    quota: { perIpPerDay: number; perUserPerDay: number; globalPerDay: number };
   };
   features: { jurisdictionRequests: boolean };
+  moderation: ModerationConfig;
   links: { website: string; webApp: string; privacy: string; terms: string; support: string; supportEmail: string };
   minAppVersion: string;
   privacyNote: string;
 }
 
-/** The public view of AppConfig (no model id or quotas). */
-export type PublicAppConfig = Omit<AppConfig, "ai"> & { ai: { enabled: boolean; limits: AppConfig["ai"]["limits"] } };
+/** Free-text moderation. Terms are matched per word after normalization (see moderation.ts). */
+export interface ModerationConfig {
+  enabled: boolean;
+  /** Strikes before a user is flagged for admin review. */
+  strikesToFlag: number;
+  /** Extra blocked words; append "*" to match as a prefix (e.g. "darn*"). */
+  extraTerms?: string[];
+  /** Words never treated as profanity, overriding the built-in list. */
+  allowTerms?: string[];
+}
+
+/** Sign-in settings for the app (Cognito managed login, authorization code + PKCE). */
+export interface AuthConfig {
+  region: string;
+  /** Hosted sign-in domain, e.g. auth.cityready.life (no scheme). */
+  domain: string;
+  clientId: string;
+  /** Cognito identity provider names, in display order. */
+  providers: ("Google" | "SignInWithApple")[];
+  redirectUris: { native: string; web: string };
+  signOutUris: { native: string; web: string };
+}
+
+/** The public view of AppConfig (no model id or quotas). auth is absent until sign-in is configured. */
+export type PublicAppConfig = Omit<AppConfig, "ai"> & {
+  ai: { enabled: boolean; limits: AppConfig["ai"]["limits"] };
+  auth?: AuthConfig;
+};
 
 // ---------- AI API ----------
 export interface ChatTurn { role: "user" | "assistant"; content: string }
@@ -126,3 +153,47 @@ export interface ReviewResponse { summary: string; items: ReviewItem[] }
 export interface DraftRequest { jurisdiction: string; kind: string; orgName?: string; details?: string; context?: unknown; language?: string }
 export interface DraftResponse { text: string; citations: Citation[] }
 export interface JurisdictionRequest { place: string; country: "US" | "CA"; email?: string; note?: string }
+
+// ---------- Users, moderation and admin ----------
+export type Provider = "Google" | "SignInWithApple";
+export type UserStatus = "active" | "blocked";
+export interface UserProfile {
+  sub: string;
+  email: string;
+  name?: string;
+  provider: Provider | "Unknown";
+  status: UserStatus;
+  strikes: number;
+  /** Set when strikes reach moderation.strikesToFlag; cleared by an admin. */
+  flagged: boolean;
+  isAdmin: boolean;
+  aiCalls: number;
+  createdAt: string;
+  lastSeenAt: string;
+  blockedReason?: string;
+  blockedAt?: string;
+}
+export type ActivityType = "signup" | "ask" | "review" | "draft" | "request" | "moderation" | "blocked" | "unblocked" | "strikes_cleared" | "admin_granted" | "admin_revoked";
+export interface Activity {
+  at: string;
+  type: ActivityType;
+  jurisdiction?: string;
+  /** Length of the user's text (the text itself is not stored, except an excerpt for moderation events). */
+  chars?: number;
+  field?: string;
+  /** Moderation category, e.g. "profanity", "hate", "insults", "prompt_attack". */
+  category?: string;
+  excerpt?: string;
+  /** Admin email for admin actions. */
+  by?: string;
+  note?: string;
+}
+export interface AdminStats { users: number; activeToday: number; blocked: number; flagged: number; aiToday: number }
+export type AdminUserFilter = "all" | "flagged" | "blocked" | "admins";
+export interface AdminUserList { users: UserProfile[]; cursor?: string }
+export interface AdminUserDetail { user: UserProfile; activity: Activity[] }
+
+/** Body of a 422 response with code "moderation". */
+export interface ModerationError { message: string; code: "moderation"; field?: string; strikes: number; flagged: boolean }
+/** Body of a 423 response with code "blocked". */
+export interface BlockedError { message: string; code: "blocked"; reason?: string }

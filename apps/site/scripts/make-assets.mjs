@@ -38,7 +38,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.o
 <text x="80" y="480" font-family="${font}" font-size="30" fill="#c9d6ea">Free compliance help for nonprofits funded by local government.</text>
 <rect x="80" y="528" rx="26" width="300" height="52" fill="#ffffff" fill-opacity="0.12"/>
 <text x="106" y="563" font-family="${font}" font-size="26" font-weight="700" fill="#ffffff">cityready.life</text>
-<text x="1120" y="563" text-anchor="end" font-family="${font}" font-size="24" fill="#c9d6ea">Free · US &amp; Canada · No account</text>
+<text x="1120" y="563" text-anchor="end" font-family="${font}" font-size="24" fill="#c9d6ea">Free · US &amp; Canada · Private</text>
 </svg>`;
 await sharp(Buffer.from(og)).png({ compressionLevel: 9 }).toFile(join(pub, "og-image.png"));
 console.log("assets generated");

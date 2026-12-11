@@ -103,6 +103,9 @@ ul, ol { margin: 0; padding: 0; }
 .store .icon { width: 26px; height: 26px; opacity: .9; }
 .store small { display: block; font-size: .72rem; font-weight: 600; color: #ffd9cc; text-transform: uppercase; letter-spacing: .06em; }
 .store strong { font-size: 1.02rem; font-weight: 700; }
+a.store-live { text-decoration: none; cursor: pointer; background: #000; border: 1.5px solid rgba(255,255,255,.55); transition: transform .15s ease, border-color .15s ease; }
+a.store-live:hover { transform: translateY(-2px); border-color: #fff; }
+a.store-live:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .store-light { border-color: var(--border); color: var(--ink); background: var(--soft); }
 .store-light small { color: var(--warn-text); }
 

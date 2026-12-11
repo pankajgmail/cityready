@@ -1,7 +1,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { AppConfig, Jurisdiction } from "@cityready/core";
 import { HttpError } from "./http";
 
@@ -71,24 +71,19 @@ async function bump(pk: string): Promise<number> {
   return Number(r.Attributes?.n ?? 0);
 }
 
-/** Counts one AI call against the per-IP and global daily quotas. */
-export async function consumeQuota(ip: string, quota: AppConfig["ai"]["quota"]): Promise<void> {
-  const mine = await bump(`USAGE#${hashIp(ip)}`);
-  if (mine > quota.perIpPerDay) {
-    throw new HttpError(429, "You've reached today's free CityReady AI limit. The calculators and checklist still work, and AI will be back tomorrow.", "quota");
-  }
+/** Counts one AI call against the per-user, per-IP and global daily quotas. */
+export async function consumeQuota(ip: string, quota: AppConfig["ai"]["quota"], sub?: string): Promise<void> {
+  const limit = "You've reached today's free CityReady AI limit. The calculators and checklist still work, and AI will be back tomorrow.";
+  if (sub && (await bump(`USAGE#U#${sub}`)) > (quota.perUserPerDay ?? 30)) throw new HttpError(429, limit, "quota");
+  if ((await bump(`USAGE#${hashIp(ip)}`)) > quota.perIpPerDay) throw new HttpError(429, limit, "quota");
   const all = await bump("USAGE#ALL");
   if (all > quota.globalPerDay) {
     throw new HttpError(429, "CityReady AI is very busy today. Please try again tomorrow. The calculators and checklist still work.", "quota");
   }
 }
 
-/** Rate-limits county requests to a handful per IP per day. */
-export async function saveJurisdictionRequest(ip: string, r: { place: string; country: string; email?: string; note?: string }) {
-  const n = await bump(`REQLIMIT#${hashIp(ip)}`);
+/** Rate-limits county requests per user (or IP) per day. */
+export async function requestAllowed(who: string): Promise<void> {
+  const n = await bump(`REQLIMIT#${who.startsWith("U#") ? who : hashIp(who)}`);
   if (n > 5) throw new HttpError(429, "Thanks! We've already received your requests today.", "quota");
-  await ddb.send(new PutCommand({
-    TableName: TABLE,
-    Item: { pk: "REQUEST", sk: `${new Date().toISOString()}#${randomUUID()}`, ...r },
-  }));
 }

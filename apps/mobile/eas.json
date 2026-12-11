@@ -14,8 +14,19 @@
     },
     "production": {
       "autoIncrement": true,
+      "ios": { "image": "latest" },
+      "android": { "buildType": "app-bundle" },
       "env": { "EXPO_PUBLIC_API_BASE": "https://cityready.life" }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "REPLACE_ME" },
+      "android": {
+        "serviceAccountKeyPath": "./secrets/play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
+  }
 }

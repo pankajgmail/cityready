@@ -17,4 +17,4 @@ Calendar permission is requested only if the user taps "Add to calendar" on the 
 
 Google Play "App access": all features except AI are available without login. For AI, reviewers can sign in with any Google account; no special credentials are needed. (If a reviewer cannot use their own account, provide a dedicated test Google account here before submitting.)
 
-Contact: hello@cityready.life
+Contact: cityready.help@gmail.com

@@ -1,6 +1,6 @@
 # Store listing copy
 
-Bundle ID / package: `life.cityready.app`. Privacy: https://cityready.life/privacy/ . Support: https://cityready.life/support/ (hello@cityready.life). Marketing: https://cityready.life
+Bundle ID / package: `life.cityready.app`. Privacy: https://cityready.life/privacy/ . Support: https://cityready.life/support/ (cityready.help@gmail.com). Marketing: https://cityready.life
 
 ## Apple App Store
 
@@ -44,7 +44,7 @@ Bundle ID / package: `life.cityready.app`. Privacy: https://cityready.life/priva
 - **Short description (80):** Nonprofit audit, deadlines and compliance help for city-funded groups. (70)
 - **Full description (4000):** Use the App Store description above (Play allows the same text; "App Store" wording is not used in it).
 - **Category:** Business. **Tags:** Nonprofit, Finance, Productivity.
-- **Contact:** hello@cityready.life, https://cityready.life, privacy policy https://cityready.life/privacy/
+- **Contact:** cityready.help@gmail.com, https://cityready.life, privacy policy https://cityready.life/privacy/
 - **Release notes (500):** First release: audit & deadline finder, financial health check, compliance checklist, AI help with sources, San Francisco policies. Works offline; account only needed for AI.
 
 ## Graphics

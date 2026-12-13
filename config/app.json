@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "appName": "CityReady",
   "tagline": "Free compliance help for nonprofits funded by local government.",
   "defaultJurisdiction": "us-ca-san-francisco",
@@ -76,7 +76,7 @@
     "privacy": "https://cityready.life/privacy/",
     "terms": "https://cityready.life/terms/",
     "support": "https://cityready.life/support/",
-    "supportEmail": "hello@cityready.life"
+    "supportEmail": "cityready.help@gmail.com"
   },
   "minAppVersion": "1.0.0",
   "privacyNote": "The calculators and checklist run on your device. Only text you send to CityReady AI leaves it, and CityReady does not store it.",

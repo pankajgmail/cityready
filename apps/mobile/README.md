@@ -46,7 +46,7 @@ Bundle ID / package: `life.cityready.app`.
 ### Store listing checklist
 
 - Privacy policy URL: https://cityready.life/privacy/
-- Support URL: https://cityready.life/support/ (support email hello@cityready.life)
+- Support URL: https://cityready.life/support/ (support email cityready.help@gmail.com)
 - App Privacy (Apple) / Data safety (Google): email, name, user ID, AI usage counts and moderation excerpts, no tracking. See `store/APP_PRIVACY.md`. AI text is processed, not stored.
 - Encryption: `ITSAppUsesNonExemptEncryption=false` is set (HTTPS only).
 - Permissions: calendar (to add deadlines; usage strings in `app.config.ts`). Android declares READ/WRITE_CALENDAR.

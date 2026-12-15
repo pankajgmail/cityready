@@ -2,7 +2,8 @@
 # Sign-in setup for CityReady (Cognito user pool from infra/cityready.yaml).
 #
 #   AWS_PROFILE=cityready infra/auth.sh providers        # create/update Google + Apple from SSM, then redeploy the stack
-#   AWS_PROFILE=cityready infra/auth.sh admins a@x.org   # set the always-admin email list (comma-separated), then redeploy
+#   AWS_PROFILE=cityready infra/auth.sh google           # prompts for the Google Client ID + secret, saves them, then runs providers
+#   AWS_PROFILE=cityready infra/auth.sh admins a@x.org  # set the always-admin email list (comma-separated), then redeploy
 #   AWS_PROFILE=cityready infra/auth.sh status
 #
 # Store the provider credentials in SSM yourself first (they are never passed on a command line here):
@@ -84,6 +85,29 @@ providers() {
   "$ROOT/infra/deploy.sh" stack
 }
 
+# google: prompt for the Google OAuth client ID + secret, save them to SSM, then enable providers.
+# The secret is read without echo and handed to the AWS CLI through a 0600 temp file (never argv).
+google() {
+  local id secret tmp
+  read -rp "Paste the Google Client ID, then press Enter: " id
+  id="$(printf '%s' "$id" | tr -d '[:space:]')"
+  [[ "$id" == *.apps.googleusercontent.com ]] || { echo "That doesn't look like a Client ID (should end in .apps.googleusercontent.com)."; exit 1; }
+  read -rsp "Paste the Google Client secret (nothing will show), then press Enter: " secret; echo
+  secret="$(printf '%s' "$secret" | tr -d '[:space:]')"
+  [[ -n "$secret" ]] || { echo "No secret entered."; exit 1; }
+  tmp="$(umask 077; mktemp)"; TMP_FILES+=("$tmp")
+  ID="$id" SECRET="$secret" python3 - "$tmp" <<'PY'
+import json, os, sys
+json.dump({"Name": "/cityready/auth/google-client-secret", "Type": "SecureString", "Overwrite": True, "Value": os.environ["SECRET"]}, open(sys.argv[1], "w"))
+PY
+  unset secret
+  aws ssm put-parameter --overwrite --name /cityready/auth/google-client-id --type String --value "$id" >/dev/null
+  aws ssm put-parameter --cli-input-json "file://$tmp" >/dev/null
+  rm -f "$tmp"
+  echo "Saved Google Client ID and secret."
+  providers
+}
+
 admins() {
   local emails="${1:?usage: $0 admins email[,email...]}"
   aws ssm put-parameter --name /cityready/admin-emails --type String --value "$(printf '%s' "$emails" | tr 'A-Z' 'a-z' | tr -d ' ')" --overwrite >/dev/null
@@ -102,7 +126,8 @@ status() {
 
 case "${1:-}" in
   providers) providers ;;
+  google) google ;;
   admins) admins "${2:-}" ;;
   status) status ;;
-  *) echo "usage: $0 providers|admins <emails>|status"; exit 1 ;;
+  *) echo "usage: usage: $0 providers|admins providers|google|admins <emails>|status"; exit 1 ;;
 esac

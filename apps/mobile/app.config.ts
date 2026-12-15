@@ -16,6 +16,9 @@ const config: ExpoConfig = {
     bundleIdentifier: "life.cityready.app",
     // v1 is phone-only: the tablet layout hasn't been designed or screenshotted for iPad yet.
     supportsTablet: false,
+    // The App ID has Sign in with Apple enabled (it is the primary App ID for the web Services ID used by Cognito).
+    // Declaring it here stops EAS capability sync from trying to switch it off.
+    usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
     privacyManifests: {
       NSPrivacyTracking: false,

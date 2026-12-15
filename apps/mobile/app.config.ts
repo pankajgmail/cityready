@@ -18,7 +18,9 @@ const config: ExpoConfig = {
     supportsTablet: false,
     // The App ID has Sign in with Apple enabled (it is the primary App ID for the web Services ID used by Cognito).
     // Declaring it here stops EAS capability sync from trying to switch it off.
+    // (`usesAppleSignIn` alone isn't applied without expo-apple-authentication, so set the entitlement explicitly.)
     usesAppleSignIn: true,
+    entitlements: { "com.apple.developer.applesignin": ["Default"] },
     config: { usesNonExemptEncryption: false },
     privacyManifests: {
       NSPrivacyTracking: false,

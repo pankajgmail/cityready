@@ -15,7 +15,7 @@ const SIZES = { ios: { width: 440, height: 956, dsf: 3 }, android: { width: 360,
 const SHOTS = [
   { file: "01-onboarding", scenario: {}, state: null, path: "" },
   { file: "02-audit-result", scenario: {}, path: "audit", run: async (h) => { await h.p.evaluate(() => { const e = [...document.querySelectorAll("*")].find((x) => x.children.length === 0 && /^Audit required/.test(x.textContent || "")); e?.scrollIntoView({ block: "start" }); }); } },
-  { file: "03-health", scenario: {}, path: "health", run: async (h) => { await h.click("Check"); await sleep(500); await h.p.evaluate(() => { const e = [...document.querySelectorAll("*")].find((x) => x.children.length === 0 && /tests? passed|passed/i.test(x.textContent || "")); e?.scrollIntoView({ block: "start" }); }); } },
+  { file: "03-health", scenario: {}, path: "health", run: async (h) => { await h.click("Check"); await sleep(600); await h.scroll(0); } },
   { file: "04-checklist", scenario: {}, path: "checklist", run: async (h) => { await h.click("Payroll"); await sleep(400); } },
   { file: "05-ask-ai", scenario: { signedIn: true }, path: "ai", run: async (h) => { await h.click("Ask: Do we need an audit?"); await sleep(1500); await h.scroll(0); } },
   { file: "06-resources", scenario: {}, path: "resources" },

@@ -98,7 +98,7 @@ export function Hero({ title, subtitle, right }: HeroProps) {
       <View style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingTop: insets.top + space.sm, paddingBottom: space.lg, paddingHorizontal: space.lg }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
           <View style={{ flex: 1 }}>
-            <T size={24} heading color={a.on} accessibilityRole="header" numberOfLines={2} style={{ letterSpacing: -0.4 }}>{title}</T>
+            <T size={title.length > 18 ? 21 : 24} heading color={a.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ letterSpacing: -0.4 }}>{title}</T>
           </View>
           {right}
         </View>

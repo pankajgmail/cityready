@@ -57,7 +57,7 @@
     ]
   },
   "health": {
-    "title": "Financial health check",
+    "title": "Financial health",
     "subtitle": "The 5 numbers City monitors look at. Fill in what you know.",
     "groups": [
       { "label": "Balance sheet", "fields": [

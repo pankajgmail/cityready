@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useApp } from "../../src/state/AppState";
-import { Icon, Screen, ScreenHeader, Segmented, T, ChipRow, Chip, type ScrollViewHandle } from "../../src/components/ui";
+import { Icon, Screen, Segmented, T, ChipRow, Chip, type ScrollViewHandle } from "../../src/components/ui";
 import { JurisdictionButton } from "../../src/components/JurisdictionButton";
 import { AskMessages, Composer } from "../../src/components/ai/AskPanel";
 import { ReviewPanel } from "../../src/components/ai/ReviewPanel";
@@ -9,7 +9,7 @@ import { DraftPanel } from "../../src/components/ai/DraftPanel";
 import { useChat } from "../../src/lib/useChat";
 import { useAuth } from "../../src/state/AuthState";
 import { SignInCard } from "../../src/components/SignIn";
-import { MIN_TOUCH, radius, space, useTheme } from "../../src/theme";
+import { MIN_TOUCH, accentFor, radius, space, useTheme } from "../../src/theme";
 
 type Seg = "ask" | "review" | "draft";
 
@@ -42,11 +42,11 @@ export default function AiScreen() {
 
   return (
     <Screen
+      accent="ai"
+      hero={{ title: "Ask CityReady AI", subtitle: `Plain-language help with ${jurisdiction.name} rules`, right: <JurisdictionButton /> }}
       scrollRef={scrollRef}
       footer={signedIn && seg === "ask" ? <Composer value={text} onChange={(v) => { setText(v); chat.clearModHit(); }} onSend={send} busy={chat.busy} max={appConfig.ai.limits.question} note={chat.modHit} /> : null}
     >
-      <ScreenHeader title="Ask CityReady AI" subtitle={`Plain-language help with ${jurisdiction.name} rules`} right={<JurisdictionButton />} />
-
       {!signedIn ? (
         <>
           <SignInCard />
@@ -66,7 +66,7 @@ export default function AiScreen() {
       {signedIn ? <View style={{ marginBottom: space.md }}>
         <Pressable onPress={() => setLangOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: langOpen }} accessibilityLabel={`Answer language: ${lang.label}. Tap to change.`}
           style={{ minHeight: MIN_TOUCH, flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-          <Icon name="globe" size={16} color={t.teal} /><T size={13} weight="700">{lang.label}</T><Icon name={langOpen ? "chevron-up" : "chevron-down"} size={14} color={t.muted} />
+          <Icon name="globe" size={16} color={accentFor(t, "ai").c} /><T size={13} weight="700">{lang.label}</T><Icon name={langOpen ? "chevron-up" : "chevron-down"} size={14} color={t.muted} />
         </Pressable>
         {langOpen ? (
           <View style={{ marginTop: space.sm }}>

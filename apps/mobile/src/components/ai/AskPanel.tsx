@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, TextInput, View } from "react-native";
 import type { Citation } from "@cityready/core";
-import { Icon, Pill, T } from "../ui";
+import { Icon, Pill, T, useAccent } from "../ui";
 import { Markdown } from "../Markdown";
 import { FieldNote, useLiveClean } from "../Moderation";
 import type { ChatMsg } from "../../lib/useChat";
@@ -48,10 +48,11 @@ function Sources({ citations }: { citations: Citation[] }) {
 
 export function ChatBubble({ m }: { m: ChatMsg }) {
   const t = useTheme();
+  const a = useAccent();
   const user = m.role === "user";
   if (user) {
     return (
-      <View style={{ alignSelf: "flex-end", maxWidth: "88%", backgroundColor: t.navy, borderRadius: radius.lg, borderBottomRightRadius: 6, padding: 12 }}>
+      <View style={{ alignSelf: "flex-end", maxWidth: "88%", backgroundColor: a.from, borderRadius: radius.lg, borderBottomRightRadius: 6, padding: 12 }}>
         <T color="#fff">{m.content}</T>
       </View>
     );
@@ -95,6 +96,7 @@ export function AskMessages({ greeting, suggestions, messages, busy, onSuggest }
 
 export function Composer({ value, onChange, onSend, busy, max, note }: { value: string; onChange: (v: string) => void; onSend: () => void; busy: boolean; max: number; note?: ModerationHit | null }) {
   const t = useTheme();
+  const a = useAccent();
   const clean = useLiveClean(value);
   const can = value.trim().length > 0 && !busy && clean;
   return (
@@ -108,7 +110,7 @@ export function Composer({ value, onChange, onSend, busy, max, note }: { value: 
         style={{ flex: 1, maxHeight: 120, minHeight: MIN_TOUCH, borderRadius: 22, borderWidth: 1, borderColor: t.border, backgroundColor: t.inputBg, color: t.ink, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 16 }}
       />
       <Pressable onPress={onSend} disabled={!can} accessibilityRole="button" accessibilityLabel="Send question" accessibilityState={{ disabled: !can }}
-        style={{ width: MIN_TOUCH + 4, height: MIN_TOUCH + 4, borderRadius: (MIN_TOUCH + 4) / 2, backgroundColor: can ? t.orange : t.cardAlt, alignItems: "center", justifyContent: "center" }}>
+        style={{ width: MIN_TOUCH + 4, height: MIN_TOUCH + 4, borderRadius: (MIN_TOUCH + 4) / 2, backgroundColor: can ? a.from : t.cardAlt, alignItems: "center", justifyContent: "center" }}>
         <Icon name="send" size={20} color={can ? "#fff" : t.muted} />
       </Pressable>
     </View>

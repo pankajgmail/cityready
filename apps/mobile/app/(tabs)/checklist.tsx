@@ -2,12 +2,12 @@ import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { checklistGaps, checklistProgress, itemKey, type ChecklistSection } from "@cityready/core";
 import { useApp } from "../../src/state/AppState";
-import { Banner, Button, Card, Icon, ProgressBar, Screen, ScreenHeader, Segmented, T } from "../../src/components/ui";
+import { ActionTile, Banner, Card, Collapse, Icon, Screen, Segmented, T, TileRow, useAccordion } from "../../src/components/ui";
 import { ProgressRing } from "../../src/components/ProgressRing";
 import { JurisdictionButton } from "../../src/components/JurisdictionButton";
 import { sharePdf, shareText } from "../../src/lib/export";
 import { confirm, haptic, notify } from "../../src/lib/platform";
-import { MIN_TOUCH, space, useTheme } from "../../src/theme";
+import { ICON_COLORS, MIN_TOUCH, accentFor, space, useTheme } from "../../src/theme";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -15,8 +15,9 @@ export default function ChecklistScreen() {
   const t = useTheme();
   const { jurisdiction, data, toggleCheck, clearChecklist } = useApp();
   const [view, setView] = useState<"list" | "gaps">("list");
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const acc = useAccordion(null);
   if (!jurisdiction) return null;
+  const a = accentFor(t, "checklist");
   const cfg = jurisdiction.checklist;
   const state = data.checklist;
   const prog = checklistProgress(cfg.sections, state);
@@ -29,95 +30,83 @@ export default function ChecklistScreen() {
 
   const onToggle = (key: string) => { toggleCheck(key); void haptic("light"); };
 
-  return (
-    <Screen>
-      <ScreenHeader title={cfg.title} subtitle={cfg.subtitle} right={<JurisdictionButton />} />
+  const gapCount = gaps.reduce((n, g) => n + g.missing.length, 0);
 
-      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.lg }}>
-        <ProgressRing percent={prog.percent} />
+  return (
+    <Screen accent="checklist" hero={{ title: cfg.title, subtitle: cfg.subtitle, right: <JurisdictionButton /> }}>
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, marginBottom: space.md, backgroundColor: a.soft, borderColor: a.c + "44" }}>
+        <ProgressRing percent={prog.percent} size={76} stroke={9} />
         <View style={{ flex: 1 }}>
-          <T size={18} weight="800">{prog.mood}</T>
-          <T color={t.muted}>{prog.done} of {prog.total} items done</T>
-          {prog.done > 0 ? <Button label="Clear all" variant="ghost" onPress={() => confirm("Clear all checks?", "This unchecks every item on this device.", "Clear all", clearChecklist)} style={{ alignSelf: "flex-start", paddingHorizontal: 0, minHeight: MIN_TOUCH }} /> : null}
+          <T size={17} weight="800" color={a.c}>{prog.mood}</T>
+          <T size={13} color={t.muted}>{prog.done} of {prog.total} items done</T>
+          {prog.done > 0 ? (
+            <T size={13} weight="800" color={a.c} accessibilityRole="button" style={{ marginTop: 4, paddingVertical: 4 }}
+              onPress={() => confirm("Clear all checks?", "This unchecks every item on this device.", "Clear all", clearChecklist)}>Clear all</T>
+          ) : null}
         </View>
       </Card>
 
       <Segmented value={view} onChange={setView} options={[
         { value: "list", label: "Checklist", icon: "check-square" },
-        { value: "gaps", label: `My gap list (${gaps.reduce((n, g) => n + g.missing.length, 0)})`, icon: "list" },
+        { value: "gaps", label: `Gaps (${gapCount})`, icon: "list" },
       ]} />
 
       {view === "list" ? (
-        cfg.sections.map((s) => {
+        cfg.sections.map((s, i) => {
           const p = prog.bySection.find((b) => b.id === s.id)!;
-          return <Section key={s.id} section={s} done={p.done} total={p.total} expanded={!!open[s.id]} onToggleOpen={() => setOpen((o) => ({ ...o, [s.id]: !o[s.id] }))} state={state} onCheck={onToggle} />;
+          return <Section key={s.id} section={s} color={ICON_COLORS[i % ICON_COLORS.length]} done={p.done} total={p.total} expanded={acc.isOpen(s.id)} onToggleOpen={() => acc.toggle(s.id)} state={state} onCheck={onToggle} />;
         })
       ) : gaps.length === 0 ? (
         <Banner tone="ok" icon="award" title="No gaps. Nice work!">Every checklist item is marked done.</Banner>
       ) : (
         <>
+          <TileRow>
+            <ActionTile filled label="Share or print PDF" icon="printer" onPress={() => sharePdf(gapHtml()).catch(() => notify("Couldn't create the PDF"))} />
+            <ActionTile label="Share as text" icon="share-2" onPress={() => shareText(gapText(), "Gap list").catch(() => {})} />
+          </TileRow>
           {gaps.map((g) => (
-            <Card key={g.section.id}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                <Icon name={g.section.icon} size={18} color={t.tint} />
-                <T weight="800" style={{ flex: 1 }} accessibilityRole="header">{g.section.title}</T>
-              </View>
-              {g.missing.map((m) => <T key={m} size={14} style={{ marginBottom: 4 }}>{"•  "}{m}</T>)}
-              <T size={12} color={t.muted} style={{ marginTop: 6 }}>Proof: {g.section.docs}</T>
-            </Card>
+            <Collapse key={g.section.id} title={g.section.title} icon={g.section.icon} color={t.bad} open={acc.isOpen("gap:" + g.section.id)} onToggle={() => acc.toggle("gap:" + g.section.id)}
+              summary={`${g.missing.length} missing`}>
+              {g.missing.map((m) => (
+                <View key={m} style={{ flexDirection: "row", gap: 8, marginBottom: 6 }}>
+                  <Icon name="square" size={15} color={t.bad} /><T size={14} style={{ flex: 1 }}>{m}</T>
+                </View>
+              ))}
+              <T size={12} color={t.muted} style={{ marginTop: 4 }}>Proof: {g.section.docs}</T>
+            </Collapse>
           ))}
-          <View style={{ gap: space.sm }}>
-            <Button label="Share or print gap list (PDF)" icon="printer" onPress={() => sharePdf(gapHtml()).catch(() => notify("Couldn't create the PDF"))} />
-            <Button label="Share as text" variant="secondary" icon="share-2" onPress={() => shareText(gapText(), "Gap list").catch(() => {})} />
-          </View>
         </>
       )}
     </Screen>
   );
 }
 
-function Section({ section, done, total, expanded, onToggleOpen, state, onCheck }: {
-  section: ChecklistSection; done: number; total: number; expanded: boolean; onToggleOpen: () => void; state: Record<string, boolean>; onCheck: (k: string) => void;
+function Section({ section, color, done, total, expanded, onToggleOpen, state, onCheck }: {
+  section: ChecklistSection; color: string; done: number; total: number; expanded: boolean; onToggleOpen: () => void; state: Record<string, boolean>; onCheck: (k: string) => void;
 }) {
   const t = useTheme();
   const complete = done === total;
   return (
-    <Card style={{ padding: 0, overflow: "hidden" }}>
-      <Pressable onPress={onToggleOpen} accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${section.title}, ${done} of ${total} done`}
-        style={{ minHeight: MIN_TOUCH + 16, padding: space.lg, flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: complete ? t.okBg : t.cardAlt, alignItems: "center", justifyContent: "center" }}>
-          <Icon name={complete ? "check" : section.icon} size={18} color={complete ? t.ok : t.tint} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <T weight="800" style={{ flex: 1 }}>{section.title}</T>
-            <T size={13} weight="700" color={complete ? t.ok : t.muted}>{done}/{total}</T>
-          </View>
-          <View style={{ marginTop: 6 }}><ProgressBar value={total ? (done / total) * 100 : 0} color={complete ? t.ok : t.green} /></View>
-        </View>
-        <Icon name={expanded ? "chevron-up" : "chevron-down"} size={18} color={t.muted} />
-      </Pressable>
-      {expanded ? (
-        <View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: t.border }}>
-          {section.items.map((item, i) => {
-            const k = itemKey(section.id, i);
-            const on = !!state[k];
-            return (
-              <Pressable key={k} onPress={() => onCheck(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={item}
-                style={{ minHeight: MIN_TOUCH, flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 10 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: on ? t.green : t.muted, backgroundColor: on ? t.green : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
-                  {on ? <Icon name="check" size={16} color="#fff" /> : null}
-                </View>
-                <T style={{ flex: 1, opacity: on ? 0.6 : 1, textDecorationLine: on ? "line-through" : "none" }}>{item}</T>
-              </Pressable>
-            );
-          })}
-          <View style={{ backgroundColor: t.cardAlt, borderRadius: 12, padding: 12, marginTop: 6, gap: 6 }}>
-            <T size={13}><T size={13} weight="800">Proof: </T>{section.docs}</T>
-            {section.tip ? <T size={13} color={t.warn}><T size={13} weight="800" color={t.warn}>Tip: </T>{section.tip}</T> : null}
-          </View>
-        </View>
-      ) : null}
-    </Card>
+    <Collapse title={section.title} icon={section.icon} color={color} done={complete} open={expanded} onToggle={onToggleOpen}
+      summary={complete ? "All done" : `${done} of ${total} done`}
+      right={<View style={{ width: 44, height: 6, borderRadius: 3, backgroundColor: t.cardAlt, overflow: "hidden" }}><View style={{ width: `${total ? (done / total) * 100 : 0}%`, height: 6, backgroundColor: complete ? t.ok : color }} /></View>}>
+      {section.items.map((item, i) => {
+        const k = itemKey(section.id, i);
+        const on = !!state[k];
+        return (
+          <Pressable key={k} onPress={() => onCheck(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={item}
+            style={({ pressed }) => ({ minHeight: MIN_TOUCH, flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, backgroundColor: pressed ? color + "14" : "transparent" })}>
+            <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: on ? t.ok : color, backgroundColor: on ? t.ok : "transparent", alignItems: "center", justifyContent: "center", marginTop: 1 }}>
+              {on ? <Icon name="check" size={16} color="#fff" /> : null}
+            </View>
+            <T style={{ flex: 1, opacity: on ? 0.6 : 1, textDecorationLine: on ? "line-through" : "none" }}>{item}</T>
+          </Pressable>
+        );
+      })}
+      <View style={{ backgroundColor: color + "12", borderRadius: 12, padding: 12, marginTop: 6, gap: 6 }}>
+        <T size={13}><T size={13} weight="800">Proof: </T>{section.docs}</T>
+        {section.tip ? <T size={13} color={t.warn}><T size={13} weight="800" color={t.warn}>Tip: </T>{section.tip}</T> : null}
+      </View>
+    </Collapse>
   );
 }

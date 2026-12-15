@@ -1,12 +1,26 @@
 import React from "react";
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, KeyboardAvoidingView, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from "react-native";
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { MAX_WIDTH, MIN_TOUCH, radius, space, toneColorsFor, useTheme } from "../theme";
+import { MAX_WIDTH, MIN_TOUCH, accentFor, radius, space, toneColorsFor, useTheme, type Accent, type AccentName } from "../theme";
+
+if (Platform.OS === "android") UIManager.setLayoutAnimationEnabledExperimental?.(true);
+
+/** Smoothly animates the next layout change (expand/collapse). */
+export function animateLayout() {
+  LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+}
+
+// ---------- Accent (per-tab colour) ----------
+const AccentContext = React.createContext<AccentName>("brand");
+export function useAccent(): Accent {
+  return accentFor(useTheme(), React.useContext(AccentContext));
+}
 
 // ---------- Icon ----------
 type FeatherName = keyof typeof Feather.glyphMap;
@@ -28,30 +42,69 @@ export function T({ children, style, size = 15, weight = "400", color, heading, 
 
 // ---------- Screen ----------
 export type ScrollViewHandle = React.ComponentRef<typeof ScrollView>;
-export function Screen({ children, scroll = true, footer, scrollRef, wide }: { children: React.ReactNode; wide?: boolean; scroll?: boolean; footer?: React.ReactNode; scrollRef?: React.RefObject<ScrollViewHandle | null> }) {
+export interface HeroProps { title: string; subtitle?: string; right?: React.ReactNode }
+export function Screen({ children, scroll = true, footer, scrollRef, wide, accent = "brand", hero }: {
+  children: React.ReactNode; wide?: boolean; scroll?: boolean; footer?: React.ReactNode; scrollRef?: React.RefObject<ScrollViewHandle | null>;
+  /** Colour family for this screen; buttons, chips and the header pick it up. */ accent?: AccentName;
+  /** Fixed gradient header (tab screens). Without it the screen starts below the status bar. */ hero?: HeroProps;
+}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const top = hero ? space.md : insets.top + space.sm;
   const inner = (
     <View style={{ width: "100%", maxWidth: wide ? 1040 : MAX_WIDTH, alignSelf: "center", paddingHorizontal: space.lg }}>{children}</View>
   );
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      {scroll ? (
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingTop: insets.top + space.sm, paddingBottom: space.xxl * 2 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
-          contentInsetAdjustmentBehavior="never"
-        >
-          {inner}
-        </ScrollView>
-      ) : (
-        <View style={{ flex: 1, paddingTop: insets.top + space.sm }}>{inner}</View>
-      )}
-      {footer}
-    </KeyboardAvoidingView>
+    <AccentContext.Provider value={accent}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {hero ? <Hero {...hero} /> : null}
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingTop: top, paddingBottom: space.xxl }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            contentInsetAdjustmentBehavior="never"
+          >
+            {inner}
+          </ScrollView>
+        ) : (
+          <View style={{ flex: 1, paddingTop: top }}>{inner}</View>
+        )}
+        {footer}
+      </KeyboardAvoidingView>
+    </AccentContext.Provider>
+  );
+}
+
+/** Gradient header with the screen title; sits above the scroll area so it never scrolls away. */
+export function Hero({ title, subtitle, right }: HeroProps) {
+  const a = useAccent();
+  const insets = useSafeAreaInsets();
+  const id = React.useId().replace(/:/g, "");
+  return (
+    <View style={{ borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: "hidden", backgroundColor: a.from }}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={a.from} /><Stop offset="1" stopColor={a.to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#g${id})`} />
+        <Circle cx="92%" cy="10%" r="70" fill="#ffffff" fillOpacity={0.1} />
+        <Circle cx="78%" cy="105%" r="46" fill="#ffffff" fillOpacity={0.08} />
+      </Svg>
+      <View style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingTop: insets.top + space.sm, paddingBottom: space.lg, paddingHorizontal: space.lg }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+          <View style={{ flex: 1 }}>
+            <T size={24} heading color={a.on} accessibilityRole="header" numberOfLines={2} style={{ letterSpacing: -0.4 }}>{title}</T>
+          </View>
+          {right}
+        </View>
+        {subtitle ? <T size={14} color={a.on} numberOfLines={2} style={{ opacity: 0.88, marginTop: 4 }}>{subtitle}</T> : null}
+      </View>
+    </View>
   );
 }
 
@@ -124,11 +177,12 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
   disabled?: boolean; style?: StyleProp<ViewStyle>; accessibilityHint?: string;
 }) {
   const t = useTheme();
+  const a = useAccent();
   const palette = {
-    primary: { bg: t.navy, fg: t.onNavy, border: t.navy },
+    primary: { bg: a.from, fg: a.on, border: a.from },
     accent: { bg: t.orange, fg: "#ffffff", border: t.orange },
-    secondary: { bg: t.card, fg: t.tint, border: t.border },
-    ghost: { bg: "transparent", fg: t.tint, border: "transparent" },
+    secondary: { bg: a.soft, fg: a.c, border: a.c + "33" },
+    ghost: { bg: "transparent", fg: a.c, border: "transparent" },
     danger: { bg: "transparent", fg: t.bad, border: t.bad + "66" },
   }[variant];
   const off = disabled || loading;
@@ -158,6 +212,7 @@ export function Chip({ label, hint, selected, onPress, radio = true, style }: {
   label: string; hint?: string; selected: boolean; onPress: () => void; radio?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  const a = useAccent();
   return (
     <Pressable
       onPress={onPress}
@@ -166,18 +221,18 @@ export function Chip({ label, hint, selected, onPress, radio = true, style }: {
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       style={({ pressed }) => [{
         minHeight: MIN_TOUCH, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center",
-        borderWidth: 1.5, borderColor: selected ? t.navy : t.border, backgroundColor: selected ? (t.scheme === "dark" ? t.reqBg : t.reqBg) : t.card,
-        opacity: pressed ? 0.85 : 1,
+        borderWidth: 1.5, borderColor: selected ? a.c : t.border, backgroundColor: selected ? a.soft : t.card,
+        opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }],
       }, style]}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {radio ? (
-          <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? t.tint : t.muted, alignItems: "center", justifyContent: "center" }}>
-            {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.tint }} /> : null}
+          <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? a.c : t.muted, alignItems: "center", justifyContent: "center" }}>
+            {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: a.c }} /> : null}
           </View>
         ) : null}
         <View style={{ flexShrink: 1 }}>
-          <T weight={selected ? "700" : "600"} color={selected ? t.req : t.ink}>{label}</T>
+          <T weight={selected ? "800" : "600"} color={selected ? a.c : t.ink}>{label}</T>
           {hint ? <T size={12} color={t.muted}>{hint}</T> : null}
         </View>
       </View>
@@ -192,20 +247,93 @@ export function ChipRow({ children }: { children: React.ReactNode }) {
 // ---------- Segmented control ----------
 export function Segmented<V extends string>({ value, onChange, options }: { value: V; onChange: (v: V) => void; options: { value: V; label: string; icon?: string }[] }) {
   const t = useTheme();
+  const a = useAccent();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: t.cardAlt, borderRadius: radius.md, padding: 3, marginBottom: space.md }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: t.card, borderRadius: radius.pill, padding: 4, marginBottom: space.md, borderWidth: 1, borderColor: t.border }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
-            style={{ flex: 1, minHeight: MIN_TOUCH - 4, borderRadius: radius.md - 3, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: on ? t.card : "transparent" }}>
-            {o.icon ? <Icon name={o.icon} size={15} color={on ? t.tint : t.muted} /> : null}
-            <T size={14} weight={on ? "800" : "600"} color={on ? t.tint : t.muted}>{o.label}</T>
+          <Pressable key={o.value} onPress={() => { animateLayout(); onChange(o.value); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={o.label}
+            style={{ flex: 1, minHeight: MIN_TOUCH, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, paddingHorizontal: 6, backgroundColor: on ? a.from : "transparent" }}>
+            {o.icon ? <Icon name={o.icon} size={16} color={on ? a.on : t.muted} /> : null}
+            <T size={14} weight={on ? "800" : "600"} color={on ? a.on : t.muted} numberOfLines={1}>{o.label}</T>
           </Pressable>
         );
       })}
     </View>
   );
+}
+
+// ---------- Collapsible section ----------
+/** Card with a tappable header that expands to show its content. The summary line says what's inside while it's closed. */
+export function Collapse({ title, icon, color, summary, right, open, onToggle, done, children, style }: {
+  title: string; icon?: string; color?: string; summary?: string; right?: React.ReactNode; open: boolean; onToggle: () => void;
+  /** Shows a green tick in place of the icon. */ done?: boolean; children: React.ReactNode; style?: StyleProp<ViewStyle>;
+}) {
+  const t = useTheme();
+  const a = useAccent();
+  const c = done ? t.ok : color ?? a.c;
+  return (
+    <View style={[{
+      backgroundColor: t.card, borderRadius: radius.lg, marginBottom: space.sm, overflow: "hidden",
+      borderWidth: open ? 1.5 : StyleSheet.hairlineWidth * 2, borderColor: open ? c + "88" : t.border,
+      shadowColor: t.shadow, shadowOpacity: t.scheme === "dark" ? 0 : open ? 0.1 : 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: open ? 2 : 0,
+    }, style]}>
+      <Pressable onPress={() => { animateLayout(); onToggle(); }} accessibilityRole="button" accessibilityState={{ expanded: open }}
+        accessibilityLabel={summary ? `${title}. ${summary}` : title}
+        style={({ pressed }) => ({ minHeight: MIN_TOUCH + 12, paddingHorizontal: space.md, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: pressed ? c + "0f" : "transparent" })}>
+        {icon || done ? (
+          <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c + "1f", alignItems: "center", justifyContent: "center" }}>
+            <Icon name={done ? "check" : icon!} size={19} color={c} />
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <T weight="800" size={15} numberOfLines={open ? undefined : 2}>{title}</T>
+          {summary && !open ? <T size={13} color={done ? t.ok : t.muted} weight={done ? "700" : "400"} numberOfLines={1} style={{ marginTop: 1 }}>{summary}</T> : null}
+        </View>
+        {right}
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: open ? c : t.cardAlt, alignItems: "center", justifyContent: "center" }}>
+          <Icon name={open ? "chevron-up" : "chevron-down"} size={16} color={open ? "#fff" : t.muted} />
+        </View>
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: space.md, paddingBottom: space.md }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** One-open-at-a-time accordion state. */
+export function useAccordion(initial: string | null = null) {
+  const [openKey, setOpenKey] = React.useState<string | null>(initial);
+  const toggle = React.useCallback((k: string) => setOpenKey((o) => (o === k ? null : k)), []);
+  const openOnly = React.useCallback((k: string | null) => { animateLayout(); setOpenKey(k); }, []);
+  return { openKey, toggle, openOnly, isOpen: (k: string) => openKey === k };
+}
+
+// ---------- Action tiles ----------
+/** Compact square action button; use 2-3 in a row instead of a stack of full-width buttons. */
+export function ActionTile({ label, icon, onPress, color, loading, filled, accessibilityHint }: {
+  label: string; icon: string; onPress: () => void; color?: string; loading?: boolean; filled?: boolean; accessibilityHint?: string;
+}) {
+  const t = useTheme();
+  const a = useAccent();
+  const c = color ?? a.c;
+  return (
+    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={accessibilityHint} accessibilityState={{ busy: !!loading }}
+      style={({ pressed }) => ({
+        flex: 1, minHeight: 84, borderRadius: radius.lg, padding: 10, alignItems: "center", justifyContent: "center", gap: 6,
+        backgroundColor: filled ? c : t.card, borderWidth: 1.5, borderColor: filled ? c : c + "44",
+        opacity: loading ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: filled ? "#ffffff33" : c + "1a", alignItems: "center", justifyContent: "center" }}>
+        {loading ? <ActivityIndicator color={filled ? "#fff" : c} /> : <Icon name={icon} size={18} color={filled ? "#fff" : c} />}
+      </View>
+      <T size={12.5} weight="800" color={filled ? "#fff" : t.ink} numberOfLines={2} style={{ textAlign: "center" }}>{label}</T>
+    </Pressable>
+  );
+}
+
+export function TileRow({ children }: { children: React.ReactNode }) {
+  return <View style={{ flexDirection: "row", gap: space.sm, marginBottom: space.md }}>{children}</View>;
 }
 
 // ---------- Banner ----------
@@ -223,11 +351,11 @@ export function Banner({ tone, icon, title, children }: { tone: Tone; icon?: str
   );
 }
 
-export function ProgressBar({ value, color }: { value: number; color?: string }) {
+export function ProgressBar({ value, color, height = 6 }: { value: number; color?: string; height?: number }) {
   const t = useTheme();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }} style={{ height: 6, borderRadius: 3, backgroundColor: t.cardAlt, overflow: "hidden" }}>
-      <View style={{ width: `${Math.max(0, Math.min(100, value))}%`, height: 6, backgroundColor: color ?? t.green }} />
+    <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }} style={{ height, borderRadius: height / 2, backgroundColor: t.cardAlt, overflow: "hidden" }}>
+      <View style={{ width: `${Math.max(0, Math.min(100, value))}%`, height, borderRadius: height / 2, backgroundColor: color ?? t.green }} />
     </View>
   );
 }

@@ -5,6 +5,7 @@ const NAVY = "#16305c";
 const config: ExpoConfig = {
   name: "CityReady",
   slug: "cityready",
+  owner: "cityready",
   scheme: "cityready",
   version: "1.0.0",
   orientation: "portrait",

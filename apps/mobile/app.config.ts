@@ -89,6 +89,7 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: true, baseUrl: "/app" },
   extra: {
+    eas: { projectId: "85644b1c-b3de-419d-937d-5a5f02bcb45c" },
     apiBase: process.env.EXPO_PUBLIC_API_BASE ?? "https://cityready.life",
     // Sign-in settings normally come from GET /api/v1/config; EXPO_PUBLIC_AUTH_DOMAIN / EXPO_PUBLIC_AUTH_CLIENT_ID override for dev.
   },

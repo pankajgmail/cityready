@@ -3,7 +3,7 @@ await build({
   entryPoints: ["src/handler.ts"],
   bundle: true,
   platform: "node",
-  target: "node22",
+  target: "node24",
   format: "esm",
   outfile: "dist/index.mjs",
   minify: true,
